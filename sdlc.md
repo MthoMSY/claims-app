@@ -4,15 +4,15 @@ This document describes the process only. It does not add CI workflows or app co
 
 Tickets are GitHub issues. `main` is the blessed commit. There is no hosted deploy: shipping means an annotated tag on `main`. `develop` is the integration branch and must stay releasable. Every merge into `develop` is a release, including `docs`, `test`, and `chore`.
 
-Stories sit on the GitHub project **Claims App**. The Status field is the board column. The factory starts work only from **Ready**, and it sets **In progress** as it starts. It sets **In review** only after implementation and the QA gates pass. A human adds the label `ready for release`. The release agent runs only when Status is **In review** and that label is present.
+Stories sit on the GitHub project **Claims App**. The Status field is the board column. The factory starts work only from **Ready**, and it sets **In progress** as it starts. It sets **In review** only after implementation and the QA gates pass. A human adds the label `ready for release` to the pull request. The release agent runs only when Status is **In review**, that pull request is merged, and the label is on it.
 
-The factory branches off `develop` and does not merge its own pull request. A human reviews and merges that pull request into `develop`. The release agent then fast-forwards `main` to that merge and tags it.
+The factory branches off `develop` and does not merge its own pull request. A human adds `ready for release` to that pull request and merges it into `develop`. The release agent then fast-forwards `main` to that merge and tags it.
 
 ## Branches and credentials
 
 No direct push to `develop` or `main`. No force-push to either. `develop` accepts only pull-request merges. `main` accepts pushes only from the release agent.
 
-Branch protection on `develop` requires a pull request, green `pnpm check` on the head SHA, and an approval from an allowlisted user. A new push dismisses earlier approvals. The allowlist is the set of GitHub users who may merge to `develop`. This document does not name them.
+Branch protection on `develop` requires a pull request, green `pnpm check` on the head SHA, and the label `ready for release` on that pull request. The author cannot submit a review approval on their own pull request, so the label is the human mark. The factory does not add it.
 
 Three credentials, not one:
 
@@ -39,7 +39,7 @@ The factory runs `pnpm check` before it opens a pull request. A red check is mor
 
 While a script named above is absent from the repo, `pnpm check` records that script as skipped and continues. The Implement comment lists every skip. Once a script exists, a failure blocks the pull request. The tests named in the issue must be added in the change and must pass before the pull request opens. A skip does not excuse a named test once its suite exists.
 
-The human merges only when CI is green on the head SHA and an allowlisted user has approved that same SHA. The human merges the next pull request only after smoke for the current tag has passed or been skipped.
+The human merges only when CI is green on the head SHA, and adds `ready for release` to that pull request. The human merges the next pull request only after smoke for the current tag has passed or been skipped.
 
 Smoke is a tagged subset of the same Playwright suite, `@smoke`, run after the tag. It is not a second, hand-driven pass.
 
@@ -47,7 +47,7 @@ Smoke is a tagged subset of the same Playwright suite, `@smoke`, run after the t
 
 Every factory message has `Factory` as its first line, then the step name: `Question`, `Implement`, `Release`, `Smoke`, or `Cost`. Humans do not use that first line.
 
-The human gate is a GitHub pull request review on the head SHA: `APPROVE` or `REQUEST_CHANGES`, from an allowlisted user. A review of an older SHA does not count. A comment on the issue does not count, including one that says `Changes` or `Approved`. The factory never submits a review.
+The human gate is the merged pull request. GitHub will not let the author submit a review `APPROVE` on their own pull request. The author adds the label `ready for release` to the pull request and merges it into `develop`. Release accepts that pair: the pull request is merged, and it carries the label. A comment does not replace the label, on the issue or on the pull request. The factory never adds `ready for release` and never merges. A `REQUEST_CHANGES` review before the merge sends the story back to the same branch.
 
 `Question`, `Implement`, `Release`, `Smoke`, and `Cost` are comments on the issue. `Cost` is a second comment at the end of each of the other four steps.
 
@@ -72,7 +72,7 @@ The project is **Claims App**. Status options the factory uses, spelled as on th
 - Starting implementation sets Status to `In progress` before the branch exists. If that update fails, the factory does not branch.
 - A story already `In progress` may continue on the same branch after a red check or `REQUEST_CHANGES`. That continuation does not have to be `Ready` again.
 - When the implementation is finished, `pnpm check` has passed, and CI is green on the pull request head, the factory sets Status to `In review`. A red check or `REQUEST_CHANGES` sets it back to `In progress`.
-- The factory never adds `ready for release`. A human adds that label while the story is `In review`.
+- The factory never adds `ready for release`. A human adds that label to the pull request.
 
 ## Flow
 
@@ -85,12 +85,13 @@ Each step names the event that wakes it.
 
    The change adds or updates the tests the issue named, inside `pnpm test` or `pnpm test:e2e`. The factory runs `pnpm check`. On failure it keeps the branch, leaves Status at `In progress`, and does not open a pull request. On success it opens one pull request into `develop`. The body maps each acceptance criterion to the test that proves it. It leaves a `Factory` / `Implement` comment on the issue with the pull request link, the head SHA, and the check result, including any skipped script. When that check has passed and CI is green on the head SHA, it sets Status to `In review`.
 5. **CI.** Wake: the pull request is opened, or new commits land on its branch. CI runs `pnpm check` on that head SHA.
-6. **Human reviews.** Wake: CI completes, or an allowlisted user submits a review. CI red on the head SHA sends the factory back to step 4 on the same branch. `REQUEST_CHANGES` on that SHA does the same. `APPROVE` on that SHA, with CI green on it, means the human merges the pull request into `develop`. The factory does not merge. A new push clears the approval. The approval that counts is the one on the head SHA at merge time.
-7. **Release agent.** Wake: a human adds the label `ready for release`. It releases only when all of these hold:
+6. **Human merges.** Wake: CI completes, or the human adds `ready for release` to the pull request. CI red on the head SHA sends the factory back to step 4 on the same branch. `REQUEST_CHANGES` on that SHA does the same. The human adds `ready for release` to the pull request and merges it into `develop`. The factory does not add the label and does not merge.
+7. **Release agent.** Wake: the pull request is merged and has the label `ready for release`. It releases only when all of these hold:
 
    - Status is `In review`.
-   - The issue has the label `ready for release`. The factory does not add that label.
-   - The merged pull request has an allowlisted `APPROVE` and green CI on the head SHA that was merged.
+   - The pull request into `develop` is merged.
+   - That pull request has the label `ready for release`. The factory does not add that label.
+   - CI is green on the head SHA that was merged.
    - `main` is an ancestor of `develop`.
    - `develop` is ahead of `main` by that one pull request only. Extra commits are a refusal, not a bundle.
    - The release lock `refs/locks/release` is free, no smoke is outstanding, and the previous smoke passed or was skipped, or there is no tag yet.
@@ -119,10 +120,8 @@ flowchart TD
   ci[CI on the head SHA]
   ciok{CI green on that SHA?}
   inReview[Set Status to In review]
-  review[Allowlisted review of that SHA]
-  approved{APPROVE on that SHA?}
-  merged[Human merges into develop]
-  labeled{In review and ready for release?}
+  merged[Human labels the PR and merges it]
+  labeled{PR merged and ready for release?}
   lock{Lock free, or this is the smoke follow-up?}
   refused[Release comment: refused]
   release[Fast-forward main and tag that commit]
@@ -139,9 +138,7 @@ flowchart TD
   check -->|no| implement
   check -->|yes| pr --> ci --> ciok
   ciok -->|no| implement
-  ciok -->|yes| inReview --> review --> approved
-  approved -->|REQUEST_CHANGES| progress
-  approved -->|APPROVE| merged --> labeled
+  ciok -->|yes| inReview --> merged --> labeled
   labeled -->|no| refused
   labeled -->|yes| lock
   lock -->|no| refused
