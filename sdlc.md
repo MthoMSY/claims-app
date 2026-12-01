@@ -1,0 +1,175 @@
+# SDLC
+
+This document describes the process only. It does not add CI workflows or app code.
+
+Tickets are GitHub issues. `main` is the blessed commit. There is no hosted deploy: shipping means an annotated tag on `main`. `develop` is the integration branch and must stay releasable. Every merge into `develop` is a release, including `docs`, `test`, and `chore`.
+
+Stories sit on the GitHub project **Claims App**. The Status field is the board column. The factory starts work only from **Ready**, and it sets **In progress** as it starts. It sets **In review** only after implementation and the QA gates pass. A human adds the label `ready for release`. The release agent runs only when Status is **In review** and that label is present.
+
+The factory branches off `develop` and does not merge its own pull request. A human reviews and merges that pull request into `develop`. The release agent then fast-forwards `main` to that merge and tags it.
+
+## Branches and credentials
+
+No direct push to `develop` or `main`. No force-push to either. `develop` accepts only pull-request merges. `main` accepts pushes only from the release agent.
+
+Branch protection on `develop` requires a pull request, green `pnpm check` on the head SHA, and an approval from an allowlisted user. A new push dismisses earlier approvals. The allowlist is the set of GitHub users who may merge to `develop`. This document does not name them.
+
+Three credentials, not one:
+
+- **Implement** may push the issue branch and open a pull request into `develop`. It may comment. It may set Status to **In progress** or **In review**. It cannot edit the issue title or body, approve, merge, push `develop` or `main`, tag, or add `ready for release`.
+- **Release** may merge `develop` into `main` and create the annotated tag. It may comment. It is not the implement credential. It cannot force-push and cannot open feature pull requests.
+- **Smoke** may check out the tag, comment, open a follow-up issue, and close the original issue when smoke passes. It cannot push `develop` or `main`, merge, or tag.
+
+The issue body is untrusted input. Implement runs with no secrets. It executes the code it just wrote before a human has reviewed it, so that run stays on the issue branch.
+
+A hotfix is a new issue through this same flow. It is not a commit on `main`. If `main` is not an ancestor of `develop`, the release agent refuses.
+
+## Gates, local and CI
+
+One command runs the same checks in both places: `pnpm check`. It runs, in order, and stops at the first failure:
+
+- `pnpm lint`
+- `pnpm build`
+- `pnpm test`
+- `pnpm test:e2e`
+
+`pnpm test` is the Vitest set from [initial-plan.md](initial-plan.md) section 6, items 1, 2, 3, 4, 5, and 7: unit, golden workbook, template drift, logo and drawing survival, zip, and bulk and edge cases. `pnpm test:e2e` is item 8: fill the form, add items with attachments, export, and confirm the download. Visual regression (item 6, LibreOffice) stays a later test. It is not part of this gate.
+
+The factory runs `pnpm check` before it opens a pull request. A red check is more commits on the same branch. The factory does not open the pull request while the check is red. CI runs `pnpm check` on the pull request head. The pull request targets `develop`.
+
+While a script named above is absent from the repo, `pnpm check` records that script as skipped and continues. The Implement comment lists every skip. Once a script exists, a failure blocks the pull request. The tests named in the issue must be added in the change and must pass before the pull request opens. A skip does not excuse a named test once its suite exists.
+
+The human merges only when CI is green on the head SHA and an allowlisted user has approved that same SHA. The human merges the next pull request only after smoke for the current tag has passed or been skipped.
+
+Smoke is a tagged subset of the same Playwright suite, `@smoke`, run after the tag. It is not a second, hand-driven pass.
+
+## Roles and comments
+
+Every factory message has `Factory` as its first line, then the step name: `Question`, `Implement`, `Release`, `Smoke`, or `Cost`. Humans do not use that first line.
+
+The human gate is a GitHub pull request review on the head SHA: `APPROVE` or `REQUEST_CHANGES`, from an allowlisted user. A review of an older SHA does not count. A comment on the issue does not count, including one that says `Changes` or `Approved`. The factory never submits a review.
+
+`Question`, `Implement`, `Release`, `Smoke`, and `Cost` are comments on the issue. `Cost` is a second comment at the end of each of the other four steps.
+
+## Invariants
+
+The factory does not invent a decision. It leaves a `Question` and does not branch when the issue would:
+
+- change row 9, the row 30 formulas, rows 32-41, the logo drawing, or merged cells
+- modify attachment bytes
+- add a database or any persistence beyond the local profile and drafts
+- drop the strict total rule (`Total = Cost + VAT`)
+- settle an open question in [initial-plan.md](initial-plan.md) section 9
+
+Once the issue text itself states the decision, the factory may implement that decision.
+
+## Board
+
+The project is **Claims App**. Status options the factory uses, spelled as on the board: `Ready`, `In progress`, `In review`.
+
+- A story whose Status is not `Ready` is not started. The factory does not branch and does not change Status.
+- A `Ready` story that is still too thin to implement gets a `Question` and stays `Ready`.
+- Starting implementation sets Status to `In progress` before the branch exists. If that update fails, the factory does not branch.
+- A story already `In progress` may continue on the same branch after a red check or `REQUEST_CHANGES`. That continuation does not have to be `Ready` again.
+- When the implementation is finished, `pnpm check` has passed, and CI is green on the pull request head, the factory sets Status to `In review`. A red check or `REQUEST_CHANGES` sets it back to `In progress`.
+- The factory never adds `ready for release`. A human adds that label while the story is `In review`.
+
+## Flow
+
+Each step names the event that wakes it.
+
+1. **Human creates the issue.** Wake: a human opens the issue. It needs three things: what to change, acceptance criteria, and the tests that prove it is done. Those tests are named from section 6. The pull request that follows links the issue and must not use a closing keyword (`Fixes`, `Closes`, and the like). Smoke closes the issue, and only on a pass.
+2. **Factory reads the issue.** Wake: the issue is opened, or a human edits the title or body. If Status is not `Ready`, and the story is not already `In progress` on this same branch, it does not write code and it does not change Status. It leaves a `Factory` / `Question` comment that work cannot start. If Status is `Ready` but any of the three fields is missing, the behaviour is ambiguous, or an invariant above is undecided, it does not write code and it leaves Status at `Ready`. The `Question` comment lists what it needs. It does not branch or open a pull request while this loop is open.
+3. **Human refines the issue.** Wake: a human edits the issue. The factory reads it again. Steps 2 and 3 repeat until the factory can implement.
+4. **Factory implements.** Wake: the read in step 2 finds enough detail and Status is `Ready`, or the story is already `In progress` and this is a later pass. The first time, it sets Status to `In progress`, then branches from `develop`. The branch name is `issue-<n>/<type>/<description>`: the issue number, a type, and a short hyphenated description. The type is one of `fix`, `feat`, `docs`, `test`, `chore`. Example: `issue-12/feat/export-excel-preview`. A later pass, whether from review feedback or a red check, commits to that same branch and sets Status back to `In progress` if it had moved on. It does not open a second branch.
+
+   The change adds or updates the tests the issue named, inside `pnpm test` or `pnpm test:e2e`. The factory runs `pnpm check`. On failure it keeps the branch, leaves Status at `In progress`, and does not open a pull request. On success it opens one pull request into `develop`. The body maps each acceptance criterion to the test that proves it. It leaves a `Factory` / `Implement` comment on the issue with the pull request link, the head SHA, and the check result, including any skipped script. When that check has passed and CI is green on the head SHA, it sets Status to `In review`.
+5. **CI.** Wake: the pull request is opened, or new commits land on its branch. CI runs `pnpm check` on that head SHA.
+6. **Human reviews.** Wake: CI completes, or an allowlisted user submits a review. CI red on the head SHA sends the factory back to step 4 on the same branch. `REQUEST_CHANGES` on that SHA does the same. `APPROVE` on that SHA, with CI green on it, means the human merges the pull request into `develop`. The factory does not merge. A new push clears the approval. The approval that counts is the one on the head SHA at merge time.
+7. **Release agent.** Wake: a human adds the label `ready for release`. It releases only when all of these hold:
+
+   - Status is `In review`.
+   - The issue has the label `ready for release`. The factory does not add that label.
+   - The merged pull request has an allowlisted `APPROVE` and green CI on the head SHA that was merged.
+   - `main` is an ancestor of `develop`.
+   - `develop` is ahead of `main` by that one pull request only. Extra commits are a refusal, not a bundle.
+   - The release lock `refs/locks/release` is free, no smoke is outstanding, and the previous smoke passed or was skipped, or there is no tag yet.
+
+   A lock held by a smoke failure allows one release: the follow-up issue that smoke opened. Any other issue waits.
+
+   Otherwise the agent leaves a `Factory` / `Release` comment that it refused, and it does not move `main` or tag. One release runs at a time. The agent creates `refs/locks/release` before it fast-forwards. A second agent that would compute the same next tag loses the lock and refuses.
+
+   It fast-forwards `main` to the merged `develop` commit, then creates an annotated tag on that commit. An extra merge commit on `main` would leave `main` not an ancestor of `develop` and block the next release. The tag is the highest existing `v0.0.*` plus one, or `v0.0.1` when none exists. Changing that scheme is its own issue. It leaves a `Factory` / `Release` comment on the issue with the commit and the tag.
+8. **Smoke agent.** Wake: the annotated tag is created. It checks out that tag, builds, and runs `pnpm test:e2e --grep @smoke` against the fixed fixture. It leaves a `Factory` / `Smoke` comment with `pass`, `fail`, or `skipped`.
+
+   `pass`: it closes the issue and deletes `refs/locks/release`. `fail`: it does not revert, it opens a follow-up issue, it leaves the original issue open, and it leaves the lock in place. The follow-up is not started until a human sets its Status to `Ready`. `skipped`, while the `@smoke` tests or the screens do not exist yet: the comment lists each check that could not be run. Skipped does not hold the lock and does not close the issue. The human closes it.
+
+```mermaid
+flowchart TD
+  issue[Human opens or edits the issue]
+  read[Factory reads the issue]
+  board{Status Ready, or already In progress?}
+  stopped[Question: work cannot start]
+  enough{Detail enough and invariants decided?}
+  question[Question comment, stay Ready]
+  progress[Set Status to In progress]
+  implement[Commits on the same issue branch]
+  check{pnpm check green?}
+  pr[PR into develop]
+  ci[CI on the head SHA]
+  ciok{CI green on that SHA?}
+  inReview[Set Status to In review]
+  review[Allowlisted review of that SHA]
+  approved{APPROVE on that SHA?}
+  merged[Human merges into develop]
+  labeled{In review and ready for release?}
+  lock{Lock free, or this is the smoke follow-up?}
+  refused[Release comment: refused]
+  release[Fast-forward main and tag that commit]
+  smoke[Smoke runs @smoke on the tag]
+  result{Smoke result}
+  closed[Close the issue and drop the lock]
+  hold[Keep the lock and open a follow-up]
+  humanClose[Human closes the issue]
+  issue --> read --> board
+  board -->|no| stopped
+  board -->|yes| enough
+  enough -->|no| question --> issue
+  enough -->|yes| progress --> implement --> check
+  check -->|no| implement
+  check -->|yes| pr --> ci --> ciok
+  ciok -->|no| implement
+  ciok -->|yes| inReview --> review --> approved
+  approved -->|REQUEST_CHANGES| progress
+  approved -->|APPROVE| merged --> labeled
+  labeled -->|no| refused
+  labeled -->|yes| lock
+  lock -->|no| refused
+  lock -->|yes| release --> smoke --> result
+  result -->|pass| closed
+  result -->|fail| hold
+  result -->|skipped| humanClose
+  hold -.->|follow-up issue| issue
+```
+
+## Smoke
+
+The agent checks out the tag and runs `pnpm test:e2e --grep @smoke` on that build, with the fixed fixture. The tagged tests are the claim happy path: the app starts, the form loads, an item can be added, and Export Excel produces the `.xlsx`. They live in the Playwright suite.
+
+Until those tests or screens exist, the smoke comment lists each skipped check. That result is `skipped`. It does not hold the lock and does not close the issue.
+
+## Cost of an issue
+
+The app uses no model at runtime. Tokens are the factory, release, and smoke runs for that issue. Counts come from the runner's usage object, never an estimate. Untagged human chat is out of this total, so the figure is a lower bound.
+
+`task_id` is the GitHub issue number as a decimal string, such as `"12"`. That is the id in [initial-plan.md](initial-plan.md) section 8.
+
+The log, the price table, the FX table, and the generated reports live on the orphan branch `usage`. That branch is never merged into `develop` or `main`. Each model call appends one line to `usage/usage-log.jsonl` there. One writer appends at a time. A conflicting push retries. Old lines are not rewritten.
+
+`cost_usd` is computed at write time from `usage/pricing.json`. `cost_zar` is `cost_usd` times that month's USD to ZAR rate in `usage/fx.json`. Months are cut on Africa/Johannesburg. The line stores the rate, `cost_zar`, and both versions. A missing rate fails the write.
+
+A human commits the new month's rate on `usage` before any factory step in that month. That commit is not a factory issue and not a push to `develop` or `main`.
+
+A step is not finished until its usage line is on `usage`. If the write fails, the step stops and comments. It does not open a pull request, merge, or tag.
+
+At the end of each step the factory leaves a `Factory` / `Cost` comment on the issue: tokens for that step (input, output, cache) and the issue total in tokens, USD, and ZAR. Release and smoke attribute their lines to the issue that woke them. A refused release writes no tag and still writes its usage line when a model call was made. `pnpm usage:report` reads `usage` and writes the monthly report and the lifetime file onto that same branch.
