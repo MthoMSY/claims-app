@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { Agent, CursorAgentError } from '@cursor/sdk'
 import { runLocalAgent, type LocalAgentClient } from './local-agent.ts'
+import { normalizeCliArgs } from './local-usage.ts'
 import { UsageError, buildBilledUsageLine, type FxTable } from './usage.ts'
 
 function readFx(path: string): FxTable {
@@ -10,7 +11,7 @@ function readFx(path: string): FxTable {
 
 function main(): void {
   const { values, positionals } = parseArgs({
-    args: process.argv.slice(2),
+    args: normalizeCliArgs(process.argv.slice(2)),
     options: {
       task: { type: 'string' },
       model: { type: 'string', default: 'composer-2.5' },

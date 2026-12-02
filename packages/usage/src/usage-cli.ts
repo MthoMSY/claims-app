@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { Agent, CursorAgentError } from '@cursor/sdk'
-import { lookupLocalUsage, type UsageClient } from './local-usage.ts'
+import { lookupLocalUsage, normalizeCliArgs, type UsageClient } from './local-usage.ts'
 import { UsageError, buildBilledUsageLine, type FxTable } from './usage.ts'
 
 function readFx(path: string): FxTable {
@@ -25,7 +25,7 @@ function sdkClient(): UsageClient {
 
 function main(): void {
   const { values } = parseArgs({
-    args: process.argv.slice(2),
+    args: normalizeCliArgs(process.argv.slice(2)),
     options: {
       task: { type: 'string' },
       cwd: { type: 'string', default: process.cwd() },

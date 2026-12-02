@@ -21,6 +21,13 @@ export type LocalUsageReport = {
   detail: string
 }
 
+export function normalizeCliArgs(args: string[]): string[] {
+  if (args[0] === '--') {
+    return args.slice(1)
+  }
+  return args
+}
+
 export function latestLocalAgent(agents: LocalAgentSummary[]): LocalAgentSummary | null {
   let latest: LocalAgentSummary | null = null
   for (const agent of agents) {

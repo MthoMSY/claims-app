@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestLocalAgent, lookupLocalUsage, reportLocalUsage } from './local-usage.ts'
+import { latestLocalAgent, lookupLocalUsage, normalizeCliArgs, reportLocalUsage } from './local-usage.ts'
 
 const usage = {
   inputTokens: 100,
@@ -18,6 +18,11 @@ describe('local usage lookup', () => {
         { agentId: 'middle', lastModified: 20 },
       ])?.agentId,
     ).toBe('newer')
+  })
+
+  it('drops the extra separator pnpm inserts', () => {
+    expect(normalizeCliArgs(['--', '--task', '15'])).toEqual(['--task', '15'])
+    expect(normalizeCliArgs(['--task', '15'])).toEqual(['--task', '15'])
   })
 
   it('returns nothing when no local agent exists', () => {
