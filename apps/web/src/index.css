@@ -1,34 +1,25 @@
-:root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: #08060d;
-  background: #fff;
-  color-scheme: light dark;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Lexend, system-ui, sans-serif;
+  --color-charcoal: #2C3234;
+  --color-title: #1795D4;
+  --color-heading: #22567C;
+  --color-body: #545454;
+  --color-page: #FFFFFF;
+  --color-items: #F4F6F7;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #f3f4f6;
-    background: #16171d;
-  }
+:root {
+  color-scheme: light;
 }
 
 body {
   margin: 0;
-}
-
-main {
-  box-sizing: border-box;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1.25rem;
-}
-
-h1 {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 600;
+  font-family: Lexend, system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.5;
+  color: #545454;
+  background: #FFFFFF;
 }
