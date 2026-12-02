@@ -6,7 +6,11 @@
   "scripts": {
     "build": "tsc -b",
     "lint": "oxlint",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "local-run": "tsc -b && node dist/cursor-local.js"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

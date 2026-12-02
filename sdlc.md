@@ -161,7 +161,7 @@ The app uses no model at runtime. Tokens are the factory, release, and smoke run
 
 Counts come from the first source that returns them for that run:
 
-1. The Cursor SDK usage object on `run.usage` or `result.usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`. On that object, `inputTokens` already includes the cache tokens. The recorded input count is `inputTokens - cacheReadTokens - cacheWriteTokens`, so the four stored fields do not overlap.
+1. The Cursor SDK usage object on `run.usage` or `result.usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`. A machine-local factory run is started with `pnpm factory:local`. That parent process reads `result.usage` after the run. When `totalTokens` equals input plus output, input already includes cache and the recorded input count subtracts the cache fields. When `totalTokens` equals the sum of the four fields, they are stored as reported. `agent.getUsage()` supplies charged cents as USD when the account allows it. The agent inside the chat does not receive this object.
 2. Cloud Agents API `GET /v1/agents/{id}/usage`. Those four fields are already separate.
 3. Team Admin API `POST /teams/filtered-usage-events`.
 
@@ -171,7 +171,7 @@ The Cost comment names the source that returned counts, or names each source tha
 
 The log, the price table, the FX table, and the generated reports live on the orphan branch `usage`. That branch is never merged into `develop` or `main`. Each model call appends one line to `usage/usage-log.jsonl` there. One writer appends at a time. A conflicting push retries. Old lines are not rewritten.
 
-`cost_usd` is computed at write time from `usage/pricing.json`, one rate per model for input, output, cache read, and cache write, per million tokens. `cost_zar` is `cost_usd` times that month's USD to ZAR rate in `usage/fx.json`. Months are cut on Africa/Johannesburg. The line stores the rate, `cost_zar`, and both versions. A missing price or a missing rate fails the write. An unknown model fails the write. The factory does not invent the rate.
+`cost_usd` for a local SDK run is `chargedCents / 100` from `agent.getUsage()` when that call returns a cost. Otherwise it is computed at write time from `usage/pricing.json`, one rate per model for input, output, cache read, and cache write, per million tokens. `cost_zar` is `cost_usd` times that month's USD to ZAR rate in `usage/fx.json`. Months are cut on Africa/Johannesburg. The line stores the rate, `cost_zar`, and both versions. A missing rate fails the write. An unknown model fails the price-table write. The factory does not invent the rate. When `getUsage()` is not enabled for the account, the runner reports the token counts and does not invent a USD amount.
 
 A human commits the new month's rate on `usage` before any factory step in that month. That commit is not a factory issue and not a push to `develop` or `main`.
 

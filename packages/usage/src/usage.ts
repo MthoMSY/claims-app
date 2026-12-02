@@ -112,6 +112,58 @@ export function countsFromDisjointUsage(usage: RunUsage): TokenCounts {
   }
 }
 
+export type SdkTokenUsage = RunUsage & {
+  totalTokens?: number
+}
+
+export function countsFromSdkUsage(usage: SdkTokenUsage): TokenCounts {
+  const cache = usage.cacheReadTokens + usage.cacheWriteTokens
+  const separateTotal = usage.inputTokens + usage.outputTokens + cache
+  const inclusiveTotal = usage.inputTokens + usage.outputTokens
+  if (usage.totalTokens === separateTotal) {
+    return countsFromDisjointUsage(usage)
+  }
+  if (usage.totalTokens === inclusiveTotal) {
+    return countsFromRunUsage(usage)
+  }
+  if (usage.inputTokens >= cache) {
+    return countsFromRunUsage(usage)
+  }
+  return countsFromDisjointUsage(usage)
+}
+
+export function buildBilledUsageLine(input: {
+  ts: Date
+  taskId: string
+  runId: string
+  model: string
+  counts: TokenCounts
+  chargedCents: number
+  fx: FxTable
+}): UsageLine {
+  const month = johannesburgMonth(input.ts)
+  const usdZarRate = input.fx.rates[month]
+  if (usdZarRate === undefined) {
+    throw new UsageError(`Missing USD to ZAR rate for ${month}`)
+  }
+  const cost_usd = input.chargedCents / 100
+  return {
+    ts: johannesburgTimestamp(input.ts),
+    task_id: input.taskId,
+    run_id: input.runId,
+    model: input.model,
+    input_tokens: input.counts.inputTokens,
+    output_tokens: input.counts.outputTokens,
+    cache_write_tokens: input.counts.cacheWriteTokens,
+    cache_read_tokens: input.counts.cacheReadTokens,
+    cost_usd,
+    usd_zar_rate: usdZarRate,
+    cost_zar: cost_usd * usdZarRate,
+    pricing_version: 'cursor-billed',
+    fx_version: input.fx.version,
+  }
+}
+
 export function costUsd(counts: TokenCounts, rate: ModelRate): number {
   return (
     (counts.inputTokens * rate.inputPerMillion +

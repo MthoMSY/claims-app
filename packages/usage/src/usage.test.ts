@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   UsageError,
   buildUsageLine,
+  buildBilledUsageLine,
   countsFromDisjointUsage,
   countsFromRunUsage,
+  countsFromSdkUsage,
   costUsd,
   firstCounts,
   formatSourceAttempts,
@@ -181,6 +183,85 @@ describe('usage sources', () => {
 
   it('keeps disjoint API counts unchanged', () => {
     expect(countsFromDisjointUsage(raw)).toEqual(raw)
+  })
+
+  it('treats SDK totals that sum the four fields as disjoint', () => {
+    expect(
+      countsFromSdkUsage({
+        ...raw,
+        totalTokens: 17_200,
+      }),
+    ).toEqual(raw)
+  })
+
+  it('subtracts cache when the SDK total is absent and input covers it', () => {
+    expect(countsFromSdkUsage(raw)).toEqual({
+      inputTokens: 3_000,
+      outputTokens: 200,
+      cacheReadTokens: 6_000,
+      cacheWriteTokens: 1_000,
+    })
+  })
+
+  it('keeps counts when input is smaller than cache and the total does not match', () => {
+    const odd = {
+      inputTokens: 4,
+      outputTokens: 1,
+      cacheReadTokens: 8,
+      cacheWriteTokens: 4,
+      totalTokens: 99,
+    }
+    expect(countsFromSdkUsage(odd)).toEqual({
+      inputTokens: 4,
+      outputTokens: 1,
+      cacheReadTokens: 8,
+      cacheWriteTokens: 4,
+    })
+  })
+
+  it('subtracts cache when the SDK total is input plus output', () => {
+    expect(
+      countsFromSdkUsage({
+        ...raw,
+        totalTokens: 10_200,
+      }),
+    ).toEqual({
+      inputTokens: 3_000,
+      outputTokens: 200,
+      cacheReadTokens: 6_000,
+      cacheWriteTokens: 1_000,
+    })
+  })
+
+  it('prices a local run from billed cents and the monthly rate', () => {
+    const line = buildBilledUsageLine({
+      ts: new Date('2026-12-01T10:19:00.000Z'),
+      taskId: '15',
+      runId: 'run-15',
+      model: 'composer-2.5',
+      counts,
+      chargedCents: 250,
+      fx,
+    })
+
+    expect(line.cost_usd).toBe(2.5)
+    expect(line.cost_zar).toBe(45)
+    expect(line.pricing_version).toBe('cursor-billed')
+    expect(line.usd_zar_rate).toBe(18)
+  })
+
+  it('does not write a billed line when the monthly rate is missing', () => {
+    expect(() =>
+      buildBilledUsageLine({
+        ts: new Date('2026-11-30T21:59:00.000Z'),
+        taskId: '15',
+        runId: 'run-15',
+        model: 'composer-2.5',
+        counts,
+        chargedCents: 250,
+        fx,
+      }),
+    ).toThrow(/Missing USD to ZAR rate for 2026-11/)
   })
 
   it('rejects SDK input that is smaller than the cache tokens', () => {
