@@ -10,6 +10,7 @@
     "build": "pnpm -r --if-present build",
     "test": "pnpm -r --if-present test",
     "check": "node scripts/check.mjs",
-    "factory:local": "pnpm --filter usage local-run"
+    "factory:local": "pnpm --filter usage local-run",
+    "factory:usage": "pnpm --filter usage usage"
   }
 }

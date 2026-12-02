@@ -5,7 +5,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/cursor-local.ts'],
+      exclude: ['src/**/*.test.ts', 'src/cursor-local.ts', 'src/usage-cli.ts'],
       thresholds: {
         lines: 90,
         functions: 90,

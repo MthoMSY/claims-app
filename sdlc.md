@@ -165,7 +165,7 @@ Counts come from the first source that returns them for that run:
 2. Cloud Agents API `GET /v1/agents/{id}/usage`. Those four fields are already separate.
 3. Team Admin API `POST /teams/filtered-usage-events`.
 
-The Cost comment names the source that returned counts, or names each source that returned nothing. If none return counts, no numbers are written and no log line is written. Implement has no secrets. A source that needs an API key is not called. The comment says that, and the step stops before a pull request. The key is not written into the issue, the branch, or the log.
+Before the Cost comment the factory runs `pnpm factory:usage -- --task <issue>` from the repo. That command reads the latest local SDK agent for this directory. When `usage/fx.json` exists, the command is given `--fx usage/fx.json`. `CURSOR_API_KEY` comes from the environment. The key is not written into the issue, the branch, or the log. The Cost comment uses the JSON the command prints. When it reports no local agent, no numbers are written. The factory does not run `pnpm factory:local` from inside a chat, because that starts a second agent.
 
 `task_id` is the GitHub issue number as a decimal string, such as `"12"`. That is the id in [README.md](README.md) section 8.
 
