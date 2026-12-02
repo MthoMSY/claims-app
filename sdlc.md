@@ -157,16 +157,24 @@ Until those tests or screens exist, the smoke comment lists each skipped check. 
 
 ## Cost of an issue
 
-The app uses no model at runtime. Tokens are the factory, release, and smoke runs for that issue. Counts come from the runner's usage object, never an estimate. Untagged human chat is out of this total, so the figure is a lower bound.
+The app uses no model at runtime. Tokens are the factory, release, and smoke runs for that issue. Counts are never estimated. Untagged human chat is out of this total, so the figure is a lower bound.
 
-`task_id` is the GitHub issue number as a decimal string, such as `"12"`. That is the id in [initial-plan.md](initial-plan.md) section 8.
+Counts come from the first source that returns them for that run:
+
+1. The Cursor SDK usage object on `run.usage` or `result.usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`. On that object, `inputTokens` already includes the cache tokens. The recorded input count is `inputTokens - cacheReadTokens - cacheWriteTokens`, so the four stored fields do not overlap.
+2. Cloud Agents API `GET /v1/agents/{id}/usage`. Those four fields are already separate.
+3. Team Admin API `POST /teams/filtered-usage-events`.
+
+The Cost comment names the source that returned counts, or names each source that returned nothing. If none return counts, no numbers are written and no log line is written. Implement has no secrets. A source that needs an API key is not called. The comment says that, and the step stops before a pull request. The key is not written into the issue, the branch, or the log.
+
+`task_id` is the GitHub issue number as a decimal string, such as `"12"`. That is the id in [README.md](README.md) section 8.
 
 The log, the price table, the FX table, and the generated reports live on the orphan branch `usage`. That branch is never merged into `develop` or `main`. Each model call appends one line to `usage/usage-log.jsonl` there. One writer appends at a time. A conflicting push retries. Old lines are not rewritten.
 
-`cost_usd` is computed at write time from `usage/pricing.json`. `cost_zar` is `cost_usd` times that month's USD to ZAR rate in `usage/fx.json`. Months are cut on Africa/Johannesburg. The line stores the rate, `cost_zar`, and both versions. A missing rate fails the write.
+`cost_usd` is computed at write time from `usage/pricing.json`, one rate per model for input, output, cache read, and cache write, per million tokens. `cost_zar` is `cost_usd` times that month's USD to ZAR rate in `usage/fx.json`. Months are cut on Africa/Johannesburg. The line stores the rate, `cost_zar`, and both versions. A missing price or a missing rate fails the write. An unknown model fails the write. The factory does not invent the rate.
 
 A human commits the new month's rate on `usage` before any factory step in that month. That commit is not a factory issue and not a push to `develop` or `main`.
 
 A step is not finished until its usage line is on `usage`. If the write fails, the step stops and comments. It does not open a pull request, merge, or tag.
 
-At the end of each step the factory leaves a `Factory` / `Cost` comment on the issue: tokens for that step (input, output, cache) and the issue total in tokens, USD, and ZAR. Release and smoke attribute their lines to the issue that woke them. A refused release writes no tag and still writes its usage line when a model call was made. `pnpm usage:report` reads `usage` and writes the monthly report and the lifetime file onto that same branch.
+At the end of each step the factory leaves a `Factory` / `Cost` comment on the issue. When a usage line was written, the comment shows tokens for that step (input, output, cache read, cache write) and the issue total in tokens, USD, and ZAR. When no line was written, the comment names the sources that returned nothing and the missing price or rate. Release and smoke attribute their lines to the issue that woke them. A refused release writes no tag and still writes its usage line when a source returned counts. `pnpm usage:report` reads `usage` and writes the monthly report and the lifetime file onto that same branch. Golden report, integrity, and idempotency tests wait until that script exists.

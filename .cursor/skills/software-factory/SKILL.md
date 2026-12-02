@@ -54,4 +54,6 @@ Smoke is `pnpm test:e2e --grep @smoke` on the tag. No `@smoke` test yet: comment
 
 ## Cost
 
-Do not estimate tokens. Counts come from a runner usage object. No usage object means no log line: the `Cost` comment says no model call was made. The log, prices, FX rates, and reports stay on the orphan branch `usage` and are never merged. A missing Africa/Johannesburg USD to ZAR rate stops the step before a pull request, merge, or tag.
+Do not estimate tokens. Counts come from the first source that returns them: Cursor SDK `run.usage` or `result.usage`, then Cloud Agents `GET /v1/agents/{id}/usage`, then the team Admin API `POST /teams/filtered-usage-events`. The Cost comment names the source, or each source that returned nothing. If none return counts, no numbers are written and no log line is written. SDK `run.usage` includes cache tokens inside `inputTokens`; the recorded input count subtracts `cacheReadTokens` and `cacheWriteTokens`. Implement has no secrets, so a source that needs an API key is not called. Say so and stop before a pull request. Do not write the key into the issue, the branch, or the log.
+
+The log, prices, FX rates, and reports stay on the orphan branch `usage` and are never merged. USD comes from `usage/pricing.json`. ZAR is `cost_usd` times the Africa/Johannesburg rate in `usage/fx.json`. A missing price, a missing rate, or an unknown model fails the write and stops the step before a pull request, merge, or tag. The factory does not invent the rate.
