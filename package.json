@@ -9,6 +9,8 @@
     "lint": "pnpm -r --if-present lint",
     "build": "pnpm -r --if-present build",
     "test": "pnpm -r --if-present test",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "factory:local": "pnpm --filter usage local-run",
+    "factory:usage": "pnpm --filter usage usage"
   }
 }

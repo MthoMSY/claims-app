@@ -54,4 +54,16 @@ Smoke is `pnpm test:e2e --grep @smoke` on the tag. No `@smoke` test yet: comment
 
 ## Cost
 
-Do not estimate tokens. Counts come from a runner usage object. No usage object means no log line: the `Cost` comment says no model call was made. The log, prices, FX rates, and reports stay on the orphan branch `usage` and are never merged. A missing Africa/Johannesburg USD to ZAR rate stops the step before a pull request, merge, or tag.
+Do not estimate tokens. Before the Cost comment, from the repo root, run:
+
+```bash
+pnpm factory:usage -- --task <issue>
+```
+
+When `usage/fx.json` exists, add `--fx usage/fx.json`. `CURSOR_API_KEY` is read from the environment. Do not print the key. Do not write it into the issue, the branch, or the log.
+
+The command prints one JSON object. `ok: true` means a local SDK agent for this directory returned counts. The Cost comment shows input, output, cache read, cache write, charged cents, and ZAR when `line` is present. The source is that `agentId`. `ok: false` means the comment quotes `detail` and writes no numbers.
+
+Do not run `pnpm factory:local` from inside a factory chat. That starts a second agent. `pnpm factory:local` is how a run is started when the parent process must capture `result.usage` itself.
+
+A missing Johannesburg rate leaves `line` empty. The step then stops before a pull request, merge, or tag. The factory does not invent the rate. The log stays on the orphan branch `usage` and is never merged.

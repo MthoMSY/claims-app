@@ -1,0 +1,23 @@
+{
+  "name": "usage",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b",
+    "lint": "oxlint",
+    "test": "vitest run --coverage",
+    "local-run": "tsc -b && node dist/cursor-local.js",
+    "usage": "tsc -b && node dist/usage-cli.js"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.96.0",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
