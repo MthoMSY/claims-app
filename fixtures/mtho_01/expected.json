@@ -1,0 +1,65 @@
+{
+  "header": {
+    "B3": "Mtho",
+    "B4": "Software Engineer",
+    "B5": "Equal Experts Conference",
+    "B6": 46334,
+    "B7": null,
+    "C32": "Steve Riley"
+  },
+  "row11": {
+    "A11": null,
+    "B11": 46334,
+    "C11": "EE conference airport to home",
+    "D11": 194.4,
+    "E11": 0,
+    "F11": 194.4,
+    "R11": "Equal Experts Conference"
+  },
+  "row9": {
+    "G9": 272,
+    "H9": 272,
+    "I9": 272,
+    "J9": 272,
+    "K9": 329,
+    "L9": 710,
+    "M9": 228,
+    "N9": 277
+  },
+  "formulas": {
+    "D30": "SUM(D11:D29)",
+    "E30": "SUM(E11:E20)",
+    "F30": "SUM(F11:F29)",
+    "G30": "SUM(G11:G20)",
+    "H30": "SUM(H11:H29)"
+  },
+  "zip": {
+    "workbook": "Expense_Claim_Mtho_2026-11.xlsx",
+    "attachments": ["attachments/01_2026-11-08_ee-conference-airport-to-home.pdf"]
+  },
+  "templateLabels": {
+    "A3": "Name:",
+    "A4": "Position:",
+    "A5": "Project:",
+    "A6": "Date:",
+    "A7": "Reference",
+    "A10": "Ref",
+    "B10": "Date",
+    "C10": "Description / Business Reason",
+    "D10": "Cost",
+    "E10": "VAT",
+    "F10": "Total Cost Vat Inclusive",
+    "G10": "Travel SA",
+    "H10": "Travel overseas",
+    "I10": "Subsistence",
+    "J10": "Accommodation",
+    "K10": "Business Entertainment",
+    "L10": "Stationery / office supplies",
+    "M10": "Telephone",
+    "N10": "Other",
+    "O10": "Chargeable expense for Project (Y/N)",
+    "P10": "Project",
+    "Q10": "Costing month",
+    "R10": "Comments"
+  }
+}
