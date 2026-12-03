@@ -23,3 +23,19 @@ body {
   color: #545454;
   background: #FFFFFF;
 }
+
+/* Native date: value stays left; calendar indicator sits on the right edge. */
+input[data-slot='input'][type='date'] {
+  position: relative;
+  text-align: left;
+  padding-inline-end: 2.5rem;
+}
+
+input[data-slot='input'][type='date']::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  cursor: pointer;
+}

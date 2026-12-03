@@ -15,4 +15,14 @@ describe('theme', () => {
     }
     expect(css).not.toContain('prefers-color-scheme')
   })
+
+  it('right-aligns the native date calendar indicator', () => {
+    const cssPath = join(dirname(fileURLToPath(import.meta.url)), 'index.css')
+    const css = readFileSync(cssPath, 'utf8')
+
+    expect(css).toContain("input[data-slot='input'][type='date']")
+    expect(css).toContain('text-align: left')
+    expect(css).toContain('::-webkit-calendar-picker-indicator')
+    expect(css).toContain('inset-inline-end: 0.75rem')
+  })
 })
