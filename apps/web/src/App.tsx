@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ClaimDetails } from './claim/ClaimDetails.tsx'
 import { ClaimItems, type ClaimListItem } from './claim/ClaimItems.tsx'
 import { ClaimStatus } from './claim/ClaimStatus.tsx'
+import { ExportExcel, type StoredExport } from './claim/ExportExcel.tsx'
 import { buildStoredDraft, deserializeDraftItem, loadDraft, saveDraft } from './claim/draft-storage.ts'
 import { localCalendarDate } from './claim/local-date.ts'
 import { useProfileStore, waitForProfileHydration } from './claim/profile-store.ts'
@@ -16,6 +17,7 @@ export function App({ today = localCalendarDate() }: AppProps) {
   const [ready, setReady] = useState(false)
   const [header, setHeader] = useState<ClaimHeader>(() => blankClaimHeader(today))
   const [items, setItems] = useState<ClaimListItem[]>([])
+  const [storedExport, setStoredExport] = useState<StoredExport | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -48,8 +50,13 @@ export function App({ today = localCalendarDate() }: AppProps) {
     }
   }, [today])
 
+  function clearExport() {
+    setStoredExport(null)
+  }
+
   function onHeaderChange(values: ClaimHeader) {
     setHeader(values)
+    clearExport()
     setProfile({
       name: values.name,
       position: values.position,
@@ -61,6 +68,7 @@ export function App({ today = localCalendarDate() }: AppProps) {
 
   function onItemsChange(next: ClaimListItem[]) {
     setItems(next)
+    clearExport()
     void persistDraft(header, next)
   }
 
@@ -116,6 +124,13 @@ export function App({ today = localCalendarDate() }: AppProps) {
                   attachmentName: item.attachmentName,
                 })),
               }}
+            />
+            <ExportExcel
+              header={header}
+              items={items}
+              stored={storedExport}
+              onExported={setStoredExport}
+              onExportFailed={clearExport}
             />
           </div>
         </div>

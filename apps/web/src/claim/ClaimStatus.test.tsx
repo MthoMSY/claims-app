@@ -6,9 +6,10 @@ function pdfFile() {
   return new File(['%PDF-1.4'], 'invoice.pdf', { type: 'application/pdf' })
 }
 
-function expectNoClaimActions() {
-  expect(screen.queryByRole('button', { name: /export|approve|generate claim/i })).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: /export|approve|generate claim/i })).not.toBeInTheDocument()
+function expectNoApproveOrGenerate() {
+  expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Generate Claim' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /approve|generate claim/i })).not.toBeInTheDocument()
 }
 
 async function addValidItem() {
@@ -57,15 +58,13 @@ describe('ClaimStatus', () => {
     expect(status).toHaveTextContent('The claim is complete. 1 item.')
     expect(status).not.toHaveTextContent('is empty.')
     expect(status).not.toHaveTextContent('No items have been added.')
-    expectNoClaimActions()
+    expectNoApproveOrGenerate()
   })
 
-  it('does not offer export', async () => {
+  it('does not offer Approve or Generate Claim', async () => {
     await renderReadyApp()
 
-    expectNoClaimActions()
-    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Generate Claim' })).not.toBeInTheDocument()
+    expectNoApproveOrGenerate()
+    expect(screen.getByRole('button', { name: 'Export Excel' })).toBeDisabled()
   })
 })

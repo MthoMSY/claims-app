@@ -88,3 +88,13 @@ Issue #38 adds the export and package boundary on `apps/api`. The server stores 
 - `POST /export` accepts multipart `claim` JSON (schema package shape), fills the template, and returns one `.xlsx`, or a zip of workbooks when the claim needs more than one sheet.
 - `POST /package` accepts the locked claim snapshot, approved workbook byte(s), and attachment files. It verifies workbook cells against the snapshot, then zips those approved bytes with `attachments/`. It does not fill the template again.
 - Magic bytes (PDF, JPG, PNG), 10 MiB per file, and 25 MiB per claim are enforced on the API. The browser still checks extension and non-empty only.
+
+## Export Excel and in-app preview
+
+Issue #39 adds Export Excel and the read-only preview on the claims page. Approve and Generate Claim stay out.
+
+- Export Excel is enabled only when the Claim status line is complete and `claimPackageSchema` passes, including the strict total. The client posts the claim JSON to `POST /export` (Vite proxies `/export` to the API in dev).
+- A successful export keeps the returned bytes, parses header, item rows, and totals from those bytes with the shared cell map, and offers a download of the same bytes. The in-app grid is a view of the file, not a second calculation.
+- More than 19 items returns a zip of workbooks. The preview shows every workbook as a stacked section titled with that workbook's file name. There are no tabs.
+- Any edit to profile, items, or attachments clears the stored export and the preview. A failed export leaves the form visible and shows no preview.
+- Generate Claim stays hidden. Approve is not on the page yet.
