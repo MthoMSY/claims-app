@@ -44,7 +44,7 @@ Commit only when the user asked, or when a factory implement step is in progress
 3. `pnpm test`
 4. `pnpm test:e2e`
 
-A script that is not in the repo yet is skipped and named in the Implement comment. A script that exists must pass. The tests named on the issue must be part of that run.
+A script that is not in the repo yet is skipped and named in the Implement comment. A script that exists must pass. Infer which tests to add or update from the acceptance criteria and the change; those tests must be part of that run. Do not require the issue to list exact test file paths.
 
 Do not open the pull request while the check is red.
 
@@ -67,7 +67,7 @@ Do not push `develop` or `main`. Do not force-push either. Do not merge the pull
 - [ ] Status was Ready, then set to In progress before the first branch
 - [ ] Branched from latest develop as issue-<n>/<type>/<description>
 - [ ] Later passes use that same branch
-- [ ] Named tests added and passing
+- [ ] Inferred tests added or updated, passing, and summarized on the PR
 - [ ] pnpm check passed, or absent scripts listed
 - [ ] Pull request targets develop and uses Refs #n
 - [ ] Status set to In review only after pnpm check and CI are green
