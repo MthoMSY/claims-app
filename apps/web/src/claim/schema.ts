@@ -26,6 +26,17 @@ export const claimHeaderSchema = z.object({
 
 export type ClaimHeader = z.infer<typeof claimHeaderSchema>
 
+export function blankClaimHeader(date: string): ClaimHeader {
+  return {
+    name: '',
+    position: '',
+    project: '',
+    date,
+    reference: '',
+    lineManager: '',
+  }
+}
+
 export function parseMoneyToCents(value: string): number | undefined {
   if (!/^\d+(\.\d{1,2})?$/.test(value)) {
     return undefined

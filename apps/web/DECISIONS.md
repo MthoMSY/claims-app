@@ -59,3 +59,11 @@ Issue #24 adds Edit, Duplicate, and Remove on each saved item. The attachment fi
 - Duplicate appends a new row with the same field values, a new id, and a copy of the attachment file. It does not ask for a new file.
 - Remove deletes that row immediately. There is no confirm dialog. Removing the last row shows "No items yet." again.
 - This issue does not add a claim status line or an export control.
+
+## Claim status
+
+Issue #25 shows a Claim status region under the items section. `claimStatus` reads the current claim values. It does not read which fields have been blurred, and it does not store the claim or call the API.
+
+- Empty required header fields are name, position, project, date, and line manager. Reference does not count. An empty item list is reported on its own. An item with no attachment is named by its description, or by its position in the list when the description is blank.
+- The claim is complete when those header fields are filled, there is at least one item, and every item has an attachment. The line includes the item count.
+- There is no Export, Approve, or Generate Claim control. Completeness is the status line only.

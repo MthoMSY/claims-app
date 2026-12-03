@@ -3,11 +3,11 @@ import { useForm, type UseFormRegister } from 'react-hook-form'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 import { localCalendarDate } from './local-date.ts'
-import { claimHeaderSchema, type ClaimHeader } from './schema.ts'
+import { blankClaimHeader, claimHeaderSchema, type ClaimHeader } from './schema.ts'
 
 type ClaimDetailsProps = {
   today?: string
-  onProjectChange?: (project: string) => void
+  onValuesChange?: (values: ClaimHeader) => void
 }
 
 type HeaderFieldName = keyof ClaimHeader
@@ -45,7 +45,7 @@ function HeaderInput({
   field: HeaderField
   message: string | undefined
   register: UseFormRegister<ClaimHeader>
-  onValueChange?: (value: string) => void
+  onValueChange: (name: HeaderFieldName, value: string) => void
 }) {
   const errorId = `${field.id}-error`
   const invalid = message !== undefined
@@ -65,7 +65,7 @@ function HeaderInput({
         {...registration}
         onChange={(event) => {
           void registration.onChange(event)
-          onValueChange?.(event.target.value)
+          onValueChange(field.name, event.target.value)
         }}
       />
       {invalid ? (
@@ -77,22 +77,20 @@ function HeaderInput({
   )
 }
 
-export function ClaimDetails({ today = localCalendarDate(), onProjectChange }: ClaimDetailsProps) {
+export function ClaimDetails({ today = localCalendarDate(), onValuesChange }: ClaimDetailsProps) {
   const {
     register,
+    getValues,
     formState: { errors },
   } = useForm<ClaimHeader>({
     resolver: zodResolver(claimHeaderSchema),
     mode: 'all',
-    defaultValues: {
-      name: '',
-      position: '',
-      project: '',
-      date: today,
-      reference: '',
-      lineManager: '',
-    },
+    defaultValues: blankClaimHeader(today),
   })
+
+  function publish(name: HeaderFieldName, value: string) {
+    onValuesChange?.({ ...getValues(), [name]: value })
+  }
 
   return (
     <form
@@ -112,13 +110,7 @@ export function ClaimDetails({ today = localCalendarDate(), onProjectChange }: C
           field={field}
           message={errors[field.name]?.message}
           register={register}
-          onValueChange={
-            field.name === 'project'
-              ? (value) => {
-                  onProjectChange?.(value)
-                }
-              : undefined
-          }
+          onValueChange={publish}
         />
       ))}
     </form>
