@@ -13,4 +13,10 @@ export {
   type ClaimItem,
   type ClaimItemFormValues,
 } from './claim.ts'
+export {
+  claimPackageItemSchema,
+  claimPackageSchema,
+  type ClaimPackageItemInput,
+  type ClaimPackagePayload,
+} from './claim-package.ts'
 export { claimCellMap, type ClaimCellMap } from './cell-map.ts'

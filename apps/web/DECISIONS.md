@@ -80,3 +80,11 @@ Issue #25 shows a Claim status region under the items section. `claimStatus` rea
 - Empty required header fields are name, position, project, date, and line manager. Reference does not count. An empty item list is reported on its own. An item with no attachment is named by its description, or by its position in the list when the description is blank.
 - The claim is complete when those header fields are filled, there is at least one item, and every item has an attachment. The line includes the item count.
 - There is no Export, Approve, or Generate Claim control. Completeness is the status line only.
+
+## API export and package
+
+Issue #38 adds the export and package boundary on `apps/api`. The server stores no claim state between requests.
+
+- `POST /export` accepts multipart `claim` JSON (schema package shape), fills the template, and returns one `.xlsx`, or a zip of workbooks when the claim needs more than one sheet.
+- `POST /package` accepts the locked claim snapshot, approved workbook byte(s), and attachment files. It verifies workbook cells against the snapshot, then zips those approved bytes with `attachments/`. It does not fill the template again.
+- Magic bytes (PDF, JPG, PNG), 10 MiB per file, and 25 MiB per claim are enforced on the API. The browser still checks extension and non-empty only.
