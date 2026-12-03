@@ -32,6 +32,14 @@ describe('ClaimDetails', () => {
     expect(screen.getByLabelText('Date')).toHaveValue('2026-12-02')
   })
 
+  it('uses a native date input so the theme can right-align the calendar icon', () => {
+    render(<ClaimDetails today="2026-12-02" />)
+    const date = screen.getByLabelText('Date')
+
+    expect(date).toHaveAttribute('type', 'date')
+    expect(date).toHaveAttribute('data-slot', 'input')
+  })
+
   it('shows an error when name is left empty', async () => {
     render(<ClaimDetails today="2026-12-02" />)
     const name = screen.getByLabelText('Name')

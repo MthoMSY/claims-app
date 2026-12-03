@@ -39,6 +39,15 @@ describe('ClaimItems', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('uses a native date input in the dialog so the theme can right-align the calendar icon', async () => {
+    render(<ClaimItems today="2026-12-02" project="Claims" />)
+    const dialog = await openDialog()
+    const date = within(dialog).getByLabelText('Date')
+
+    expect(date).toHaveAttribute('type', 'date')
+    expect(date).toHaveAttribute('data-slot', 'input')
+  })
+
   it('adds an item from the dialog', async () => {
     const seen: ClaimItem[][] = []
     render(
