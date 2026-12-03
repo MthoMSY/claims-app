@@ -32,9 +32,13 @@ Issue #21 is the visual shell only. That issue did not add a claim form, validat
 - Palette: charcoal `#2C3234`, title band `#1795D4`, heading `#22567C`, body text `#545454`, page `#FFFFFF`, items band `#F4F6F7`. Light theme only. No image, icon asset, or Equal Experts logo.
 - React Hook Form, Zod, Zustand, and `idb-keyval` stay out of this issue.
 
+## Shared schema package
+
+Issue #35 moves the claim Zod schemas, money helpers, categories, attachment name checks, and the Excel cell map into `packages/schema` (`@claims-app/schema`). `apps/web` imports that package. Cell addresses live only in the package cell-map config.
+
 ## Claim details
 
-Issue #22 adds the Claim details section on the claims page. React Hook Form and Zod validate this section. The header schema is `apps/web/src/claim/schema.ts`.
+Issue #22 adds the Claim details section on the claims page. React Hook Form and Zod validate this section. The header schema now lives in `@claims-app/schema`.
 
 - Line manager is a required field the user types. The template default "Steve Riley" is not prefilled. This story has no saved profile.
 - Reference is optional. An empty reference is valid.
@@ -44,7 +48,7 @@ Issue #22 adds the Claim details section on the claims page. React Hook Form and
 
 ## Claim items
 
-Issue #23 adds the items section on the pale gray band and the Add item dialog. The list starts empty. React Hook Form and the item schema in `apps/web/src/claim/schema.ts` validate the dialog.
+Issue #23 adds the items section on the pale gray band and the Add item dialog. The list starts empty. React Hook Form and the item schema in `@claims-app/schema` validate the dialog.
 
 - Cost, VAT, and total are stored as integer cents. The form derives the total before the schema checks `Total = Cost + VAT`.
 - The browser accepts one non-empty `pdf`, `jpg`, `jpeg`, or `png` by extension. It does not read the file bytes and does not set a size limit.

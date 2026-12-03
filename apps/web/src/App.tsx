@@ -3,7 +3,7 @@ import { ClaimDetails } from './claim/ClaimDetails.tsx'
 import { ClaimItems, type ClaimListItem } from './claim/ClaimItems.tsx'
 import { ClaimStatus } from './claim/ClaimStatus.tsx'
 import { localCalendarDate } from './claim/local-date.ts'
-import { blankClaimHeader, type ClaimHeader } from './claim/schema.ts'
+import { blankClaimHeader, type ClaimHeader } from '@claims-app/schema'
 
 export function App() {
   const [header, setHeader] = useState<ClaimHeader>(() => blankClaimHeader(localCalendarDate()))

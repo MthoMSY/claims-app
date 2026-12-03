@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ClaimItems, type ClaimListItem } from './ClaimItems.tsx'
-import type { ClaimItem } from './schema.ts'
+import type { ClaimItem } from '@claims-app/schema'
 
 function pdfFile() {
   return new File(['%PDF-1.4'], 'invoice.pdf', { type: 'application/pdf' })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { claimHeaderSchema, claimItemSchema } from './schema.ts'
+import { claimCellMap } from './cell-map.ts'
+import { claimHeaderSchema, claimItemSchema } from './claim.ts'
 
 const filled = {
   name: 'Ada Lovelace',
@@ -113,5 +114,41 @@ describe('claim item', () => {
     if (result.success) {
       expect(result.data.category).toBeUndefined()
     }
+  })
+})
+
+describe('cell map', () => {
+  it('cell map lists B3 through B7, C32, and item columns A through R', () => {
+    expect(claimCellMap.name).toBe('B3')
+    expect(claimCellMap.position).toBe('B4')
+    expect(claimCellMap.project).toBe('B5')
+    expect(claimCellMap.date).toBe('B6')
+    expect(claimCellMap.reference).toBe('B7')
+    expect(claimCellMap.lineManager).toBe('C32')
+
+    expect(claimCellMap.items.startRow).toBe(11)
+    expect(claimCellMap.items.endRow).toBe(29)
+
+    const { columns } = claimCellMap.items
+    expect(columns.ref).toBe('A')
+    expect(columns.date).toBe('B')
+    expect(columns.description).toBe('C')
+    expect(columns.cost).toBe('D')
+    expect(columns.vat).toBe('E')
+    expect(columns.total).toBe('F')
+    expect(columns.categories).toEqual({
+      'Travel SA': 'G',
+      'Travel overseas': 'H',
+      Subsistence: 'I',
+      Accommodation: 'J',
+      'Business Entertainment': 'K',
+      Stationery: 'L',
+      Telephone: 'M',
+      Other: 'N',
+    })
+    expect(columns.chargeable).toBe('O')
+    expect(columns.project).toBe('P')
+    expect(columns.costingMonth).toBe('Q')
+    expect(columns.comments).toBe('R')
   })
 })
