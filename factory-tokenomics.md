@@ -6,7 +6,7 @@ One row per factory issue. The Implement step writes the row on the issue branch
 | ----- | ------------- | ------- | ---------- | ------------------------------------------ |
 | #30   | ~400k         | TBD     | 2026-12-03 | PR #33; estimate (self-report); sizing pending |
 | #35   | ~150k         | TBD     | 2026-12-03 | PR #42; estimate (self-report); sizing pending |
-| #36   | ~220k         | TBD     | 2026-12-03 | estimate (self-report); sizing pending |
+| #36   | ~220k         | TBD     | 2026-12-03 | PR #43; estimate (self-report); sizing pending |
 
 - **Tokens burned** — agent self-report estimate for that issue's factory work. Not Cursor Admin API billing. The file does not store USD or ZAR.
 - **T-shirt** — `XS` / `S` / `M` / `L` / `XL`, chosen by **Gemini 4 Carbon** (`gemini-4-carbon-medium`) using agile sizing (complexity, uncertainty, effort). Do not size from the token estimate alone. If that model is unavailable, use `TBD` and note `sizing pending`.
