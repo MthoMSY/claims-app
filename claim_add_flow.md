@@ -11,7 +11,7 @@ The file the user previews is `.xlsx`, the filled `Expense_Claim_Template.xlsx`.
 ## Steps
 
 1. **Open the app.** Profile (name, position, project, line manager) loads from localStorage and fills header cells `B3`–`B5` and `C32`. Claim date (`B6`) defaults to today. Reference (`B7`) stays optional.
-2. **Enter items.** One empty item to start. Add, remove, and duplicate as needed. Each item has date, description, cost, VAT, a read-only total, the optional columns from the template map, and one required attachment (PDF, JPG, or PNG).
+2. **Enter items.** The list starts empty. There is no blank first row. Add, remove, and duplicate as needed. Each item has date, description, cost, VAT, a read-only total, the optional columns from the template map, and one required attachment (PDF, JPG, or PNG).
 3. **Export Excel.** Enabled only when the shared Zod schema passes, including `Total = Cost + VAT` to the cent and an accepted attachment on every item. The stateless API fills the template and returns the `.xlsx` bytes. More than 19 items: one workbook per 19 rows (`_1`, `_2`, …), returned together for preview. Failure leaves the user on the form. No approval and no Generate Claim.
 4. **Preview.** The returned bytes are the preview. The app shows a read-only view of those sheets (header, item rows, totals) parsed from the file, and a download of the same bytes. The user opens that download in Excel or Google Sheets. The in-app grid is a view of the file, not a separate calculation.
 5. **Approve.** Available only after a successful export. Approving locks that export: the claim snapshot and those exact `.xlsx` bytes.

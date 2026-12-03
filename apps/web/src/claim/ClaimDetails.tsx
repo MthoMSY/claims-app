@@ -2,10 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, type UseFormRegister } from 'react-hook-form'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
+import { localCalendarDate } from './local-date.ts'
 import { claimHeaderSchema, type ClaimHeader } from './schema.ts'
 
 type ClaimDetailsProps = {
   today?: string
+  onProjectChange?: (project: string) => void
 }
 
 type HeaderFieldName = keyof ClaimHeader
@@ -34,24 +36,20 @@ const fields: HeaderField[] = [
   { id: 'claim-line-manager', label: 'Line manager', name: 'lineManager', required: true },
 ]
 
-function localCalendarDate(now: Date = new Date()): string {
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 function HeaderInput({
   field,
   message,
   register,
+  onValueChange,
 }: {
   field: HeaderField
   message: string | undefined
   register: UseFormRegister<ClaimHeader>
+  onValueChange?: (value: string) => void
 }) {
   const errorId = `${field.id}-error`
   const invalid = message !== undefined
+  const registration = register(field.name)
 
   return (
     <div className="flex flex-col gap-2">
@@ -64,7 +62,11 @@ function HeaderInput({
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         className={invalid ? 'border-[#B42318] focus-visible:border-[#B42318]' : undefined}
-        {...register(field.name)}
+        {...registration}
+        onChange={(event) => {
+          void registration.onChange(event)
+          onValueChange?.(event.target.value)
+        }}
       />
       {invalid ? (
         <p id={errorId} role="alert" className="m-0 text-sm font-normal text-[#B42318]">
@@ -75,7 +77,7 @@ function HeaderInput({
   )
 }
 
-export function ClaimDetails({ today = localCalendarDate() }: ClaimDetailsProps) {
+export function ClaimDetails({ today = localCalendarDate(), onProjectChange }: ClaimDetailsProps) {
   const {
     register,
     formState: { errors },
@@ -110,6 +112,13 @@ export function ClaimDetails({ today = localCalendarDate() }: ClaimDetailsProps)
           field={field}
           message={errors[field.name]?.message}
           register={register}
+          onValueChange={
+            field.name === 'project'
+              ? (value) => {
+                  onProjectChange?.(value)
+                }
+              : undefined
+          }
         />
       ))}
     </form>

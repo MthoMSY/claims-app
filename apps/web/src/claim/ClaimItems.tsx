@@ -1,0 +1,337 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm, useWatch, type UseFormRegister } from 'react-hook-form'
+import { Button } from '@/components/ui/button.tsx'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog.tsx'
+import { Input } from '@/components/ui/input.tsx'
+import { Label } from '@/components/ui/label.tsx'
+import { Textarea } from '@/components/ui/textarea.tsx'
+import { cn } from '@/lib/utils.ts'
+import { localCalendarDate } from './local-date.ts'
+import {
+  CLAIM_CATEGORIES,
+  claimItemFormSchema,
+  claimItemSchema,
+  formatCents,
+  parseMoneyToCents,
+  previewTotal,
+  type ClaimItem,
+  type ClaimItemFormValues,
+} from './schema.ts'
+
+type ClaimItemsProps = {
+  today?: string
+  project?: string
+  onItemsChange?: (items: ClaimItem[]) => void
+}
+
+const controlClass =
+  'flex h-10 w-full rounded-[2px] border border-heading/30 bg-page px-3 text-base font-light text-body outline-none focus-visible:border-title'
+const errorClass = 'border-[#B42318] focus-visible:border-[#B42318]'
+
+export function ClaimItems({
+  today = localCalendarDate(),
+  project = '',
+  onItemsChange,
+}: ClaimItemsProps) {
+  const [items, setItems] = useState<ClaimItem[]>([])
+  const [open, setOpen] = useState(false)
+
+  function save(item: ClaimItem) {
+    const next = [...items, item]
+    setItems(next)
+    onItemsChange?.(next)
+    setOpen(false)
+  }
+
+  return (
+    <section aria-labelledby="claim-items-heading" className="flex max-w-xl flex-col gap-6">
+      <h2 id="claim-items-heading" className="m-0 text-2xl font-medium text-heading">
+        Items
+      </h2>
+      {items.length === 0 ? (
+        <p className="m-0">No items yet.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {items.map((item) => (
+            <li key={item.id} className="grid grid-cols-1 gap-1 bg-page px-4 py-3 sm:grid-cols-4">
+              <span>{item.date}</span>
+              <span>{item.description}</span>
+              <span>{formatCents(item.totalCents)}</span>
+              <span>{item.attachmentName}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button type="button" className="self-start">
+            Add item
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto">
+          {open ? <ItemDialog today={today} project={project} onCancel={() => setOpen(false)} onSave={save} /> : null}
+        </DialogContent>
+      </Dialog>
+    </section>
+  )
+}
+
+function ItemDialog({
+  today,
+  project,
+  onCancel,
+  onSave,
+}: {
+  today: string
+  project: string
+  onCancel: () => void
+  onSave: (item: ClaimItem) => void
+}) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    setError,
+    formState: { errors },
+  } = useForm<ClaimItemFormValues>({
+    resolver: zodResolver(claimItemFormSchema),
+    defaultValues: {
+      date: today,
+      description: '',
+      cost: '',
+      vat: '',
+      ref: '',
+      category: '',
+      chargeable: '',
+      project: '',
+      costingMonth: '',
+      comments: project,
+      attachmentName: '',
+      attachmentBytes: 0,
+    },
+  })
+  const cost = useWatch({ control, name: 'cost' })
+  const vat = useWatch({ control, name: 'vat' })
+  const total = previewTotal(cost, vat)
+
+  function onValid(values: ClaimItemFormValues) {
+    const costCents = parseMoneyToCents(values.cost)
+    const vatCents = parseMoneyToCents(values.vat)
+    if (costCents === undefined || vatCents === undefined) {
+      return
+    }
+
+    const parsed = claimItemSchema.safeParse({
+      id: crypto.randomUUID(),
+      date: values.date,
+      description: values.description,
+      cost: values.cost,
+      vat: values.vat,
+      total: formatCents(costCents + vatCents),
+      attachmentName: values.attachmentName.trim(),
+      ref: values.ref,
+      chargeable: values.chargeable,
+      project: values.project,
+      costingMonth: values.costingMonth,
+      comments: values.comments,
+      ...(values.category === '' ? {} : { category: values.category }),
+    })
+    if (!parsed.success) {
+      setError('description', { message: 'This item could not be saved.' })
+      return
+    }
+
+    onSave(parsed.data)
+  }
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={(event) => {
+        void handleSubmit(onValid, () => {
+          requestAnimationFrame(() => {
+            const field = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')
+            if (field === null) {
+              return
+            }
+            if (typeof field.scrollIntoView === 'function') {
+              field.scrollIntoView({ block: 'nearest' })
+            }
+            field.focus()
+          })
+        })(event)
+      }}
+    >
+      <DialogHeader className="pr-12">
+        <DialogTitle>Add item</DialogTitle>
+        <DialogDescription>Date, description, cost, VAT, and one attachment are required.</DialogDescription>
+      </DialogHeader>
+      <ItemInput
+        id="item-date"
+        label="Date"
+        type="date"
+        required
+        error={errors.date?.message}
+        register={register}
+        name="date"
+      />
+      <ItemInput
+        id="item-description"
+        label="Description"
+        required
+        error={errors.description?.message}
+        register={register}
+        name="description"
+      />
+      <ItemInput
+        id="item-cost"
+        label="Cost"
+        required
+        inputMode="decimal"
+        error={errors.cost?.message}
+        register={register}
+        name="cost"
+      />
+      <ItemInput
+        id="item-vat"
+        label="VAT"
+        required
+        inputMode="decimal"
+        error={errors.vat?.message}
+        register={register}
+        name="vat"
+      />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="item-total">Total</Label>
+        <Input id="item-total" readOnly tabIndex={0} value={total} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="item-attachment">Attachment</Label>
+        <Input
+          id="item-attachment"
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          aria-required="true"
+          aria-invalid={errors.attachmentName !== undefined}
+          aria-describedby={errors.attachmentName ? 'item-attachment-error' : undefined}
+          className={cn('h-auto py-2', errors.attachmentName ? errorClass : undefined)}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            setValue('attachmentName', file?.name ?? '')
+            setValue('attachmentBytes', file?.size ?? 0)
+          }}
+        />
+        {errors.attachmentName ? (
+          <p id="item-attachment-error" role="alert" className="m-0 text-sm font-normal text-[#B42318]">
+            {errors.attachmentName.message}
+          </p>
+        ) : null}
+      </div>
+      <fieldset className="m-0 flex flex-col gap-6 border-0 p-0">
+        <legend className="text-sm font-normal text-heading">More details</legend>
+        <ItemInput id="item-ref" label="Ref" error={errors.ref?.message} register={register} name="ref" />
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="item-category">Category</Label>
+          <select
+            id="item-category"
+            className={controlClass}
+            {...register('category')}
+          >
+            <option value=""> </option>
+            {CLAIM_CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="item-chargeable">Chargeable</Label>
+          <select id="item-chargeable" className={controlClass} {...register('chargeable')}>
+            <option value=""> </option>
+            <option value="Y">Y</option>
+            <option value="N">N</option>
+          </select>
+        </div>
+        <ItemInput
+          id="item-project"
+          label="Project"
+          error={errors.project?.message}
+          register={register}
+          name="project"
+        />
+        <ItemInput
+          id="item-costing-month"
+          label="Costing month"
+          error={errors.costingMonth?.message}
+          register={register}
+          name="costingMonth"
+        />
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="item-comments">Comments</Label>
+          <Textarea id="item-comments" {...register('comments')} />
+        </div>
+      </fieldset>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit">Save</Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+function ItemInput({
+  id,
+  label,
+  type = 'text',
+  required = false,
+  inputMode,
+  error,
+  register,
+  name,
+}: {
+  id: string
+  label: string
+  type?: 'text' | 'date'
+  required?: boolean
+  inputMode?: 'decimal'
+  error: string | undefined
+  register: UseFormRegister<ClaimItemFormValues>
+  name: keyof ClaimItemFormValues
+}) {
+  const invalid = error !== undefined
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        aria-required={required}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `${id}-error` : undefined}
+        className={invalid ? errorClass : undefined}
+        {...register(name)}
+      />
+      {invalid ? (
+        <p id={`${id}-error`} role="alert" className="m-0 text-sm font-normal text-[#B42318]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}

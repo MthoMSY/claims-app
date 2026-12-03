@@ -41,3 +41,12 @@ Issue #22 adds the Claim details section on the claims page. React Hook Form and
 - Dates are `YYYY-MM-DD`. The date input defaults from a `today` prop, which defaults to the browser's local calendar date. Tests pass a fixed `today`.
 - Values live in React state for the session only. There is no localStorage. Zustand and `idb-keyval` stay out.
 - This issue does not add claim items, a dialog, or an export control.
+
+## Claim items
+
+Issue #23 adds the items section on the pale gray band and the Add item dialog. The list starts empty. React Hook Form and the item schema in `apps/web/src/claim/schema.ts` validate the dialog.
+
+- Cost, VAT, and total are stored as integer cents. The form derives the total before the schema checks `Total = Cost + VAT`.
+- The browser accepts one non-empty `pdf`, `jpg`, `jpeg`, or `png` by extension. It does not read the file bytes and does not set a size limit.
+- Ref starts empty. Category is optional; a chosen category stores the item total. Chargeable is empty, Y, or N. Costing month is free text. Comments default to the current claim project when the dialog opens.
+- Each saved item has a client-generated id that is not shown. The list is not capped at 19. There is no edit, duplicate, remove, or export control.
