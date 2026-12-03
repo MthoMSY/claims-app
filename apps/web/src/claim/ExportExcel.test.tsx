@@ -101,7 +101,7 @@ describe('Export Excel', () => {
       '/export',
       expect.objectContaining({ method: 'POST' }),
     )
-    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Generate Claim' })).not.toBeInTheDocument()
   })
 
@@ -119,6 +119,7 @@ describe('Export Excel', () => {
       expect(screen.queryByRole('region', { name: 'Export preview' })).not.toBeInTheDocument()
     })
     expect(screen.queryByRole('button', { name: /Download / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
   })
 
   it('keeps the form and shows no preview when export fails', async () => {
@@ -138,5 +139,135 @@ describe('Export Excel', () => {
     expect(screen.queryByRole('region', { name: 'Export preview' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Claim details' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export Excel' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  })
+
+  it('does not show Generate Claim before approve', async () => {
+    await mockSuccessfulExport()
+    await renderReadyApp()
+    await fillCompleteClaim()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    await screen.findByRole('region', { name: 'Export preview' })
+
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Generate Claim' })).not.toBeInTheDocument()
+  })
+
+  it('shows Generate Claim after approve', async () => {
+    await mockSuccessfulExport()
+    await renderReadyApp()
+    await fillCompleteClaim()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    await screen.findByRole('region', { name: 'Export preview' })
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+
+    expect(screen.getByRole('button', { name: 'Generate Claim' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  })
+
+  it('generate claim posts the locked workbook bytes', async () => {
+    const exportBytes = await buildTestXlsx({
+      B3: 'Ada Lovelace',
+      B4: 'Engineer',
+      B5: 'Claims',
+      B6: 46028,
+      B7: '',
+      C32: 'Grace Hopper',
+      C11: 'Taxi to client',
+      B11: 46028,
+      D11: 169.4,
+      E11: 25,
+      F11: 194.4,
+      D30: 169.4,
+      E30: 25,
+      F30: 194.4,
+    })
+    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x01])
+    const createObjectURL = vi.fn(() => 'blob:claim-zip')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL,
+      revokeObjectURL,
+    })
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : input.href
+      if (url.endsWith('/export') || url === '/export') {
+        return new Response(Uint8Array.from(exportBytes), {
+          status: 200,
+          headers: {
+            'content-type':
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'content-disposition':
+              'attachment; filename="Expense_Claim_Ada_Lovelace_2026-12.xlsx"',
+          },
+        })
+      }
+      if (url.endsWith('/package') || url === '/package') {
+        const body = init?.body
+        expect(body).toBeInstanceOf(FormData)
+        const form = body as FormData
+        const claimJson = form.get('claim')
+        expect(typeof claimJson).toBe('string')
+        const workbook = form.get('workbook')
+        expect(workbook).toBeInstanceOf(File)
+        const workbookBytes = new Uint8Array(await (workbook as File).arrayBuffer())
+        expect(workbookBytes).toEqual(Uint8Array.from(exportBytes))
+        return new Response(zipBytes, {
+          status: 200,
+          headers: {
+            'content-type': 'application/zip',
+            'content-disposition':
+              'attachment; filename="Expense_Claim_Ada_Lovelace_2026-12.zip"',
+          },
+        })
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+
+    await renderReadyApp()
+    await fillCompleteClaim()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    await screen.findByRole('region', { name: 'Export preview' })
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Claim' }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/package',
+        expect.objectContaining({ method: 'POST' }),
+      )
+    })
+    await waitFor(() => {
+      expect(createObjectURL).toHaveBeenCalled()
+    })
+  })
+
+  it('clears approval and hides Generate Claim when the claim is edited', async () => {
+    await mockSuccessfulExport()
+    await renderReadyApp()
+    await fillCompleteClaim()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    await screen.findByRole('region', { name: 'Export preview' })
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(screen.getByRole('button', { name: 'Generate Claim' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada Lovelace Edited' } })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Generate Claim' })).not.toBeInTheDocument()
+    })
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Export preview' })).not.toBeInTheDocument()
   })
 })
