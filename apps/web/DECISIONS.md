@@ -4,7 +4,7 @@ This file records choices made while scaffolding `apps/web`. It does not decide 
 
 ## Scope
 
-Issue #3 is a React and Vite client shell. There is no claim form, so the page is a heading only. React Hook Form, Zod, Zustand, and `idb-keyval` were left out of that shell. Issue #22 uses React Hook Form and Zod for Claim details. Zustand and `idb-keyval` stay out.
+Issue #3 is a React and Vite client shell. There is no claim form, so the page is a heading only. React Hook Form, Zod, Zustand, and `idb-keyval` were left out of that shell. Issue #22 uses React Hook Form and Zod for Claim details. Issue #36 adds Zustand and `idb-keyval` for profile and drafts.
 
 The directory is `apps/web`, as in `initial-plan.md` section 4.
 
@@ -30,7 +30,7 @@ Issue #21 is the visual shell only. That issue did not add a claim form, validat
 - shadcn-style primitives are copied into `src/components/ui`: button, input, label, textarea, select, and dialog. Radix supplies dialog, label, and select, and the button uses Radix Slot. `class-variance-authority`, `clsx`, and `tailwind-merge` build the class names. `App` does not import these primitives.
 - Lexend, weights 300, 400, and 500, is loaded from Google Fonts. The fallback is `system-ui, sans-serif`. Body text is 16px at weight 300.
 - Palette: charcoal `#2C3234`, title band `#1795D4`, heading `#22567C`, body text `#545454`, page `#FFFFFF`, items band `#F4F6F7`. Light theme only. No image, icon asset, or Equal Experts logo.
-- React Hook Form, Zod, Zustand, and `idb-keyval` stay out of this issue.
+- React Hook Form, Zod, Zustand, and `idb-keyval` stayed out of this issue.
 
 ## Shared schema package
 
@@ -40,11 +40,20 @@ Issue #35 moves the claim Zod schemas, money helpers, categories, attachment nam
 
 Issue #22 adds the Claim details section on the claims page. React Hook Form and Zod validate this section. The header schema now lives in `@claims-app/schema`.
 
-- Line manager is a required field the user types. The template default "Steve Riley" is not prefilled. This story has no saved profile.
+- Line manager is a required field the user types. The template default "Steve Riley" is not prefilled.
 - Reference is optional. An empty reference is valid.
 - Dates are `YYYY-MM-DD`. The date input defaults from a `today` prop, which defaults to the browser's local calendar date. Tests pass a fixed `today`.
-- Values live in React state for the session only. There is no localStorage. Zustand and `idb-keyval` stay out.
+- Issue #22 kept values in session state only. Issue #36 persists the profile and drafts.
 - This issue does not add claim items, a dialog, or an export control.
+
+## Profile and drafts
+
+Issue #36 persists the claim profile and drafts in the browser. There is still no database and no server-side claim storage.
+
+- Profile fields are name, position, project, and line manager. Zustand `persist` writes them to localStorage under `claims-profile`. On load they prefill Claim details. An empty profile stays empty; "Steve Riley" is not prefilled.
+- Drafts are the in-progress claim date, reference, item rows, and attachment file bytes. They live in IndexedDB via `idb-keyval` under `claims-draft`. Attachment bytes are stored and restored unchanged.
+- Claim date defaults to today when there is no draft date. Reference is part of the draft, not the profile.
+- This issue does not add Export, Approve, or Generate Claim.
 
 ## Claim items
 

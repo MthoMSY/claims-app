@@ -7,6 +7,7 @@ import { blankClaimHeader, claimHeaderSchema, type ClaimHeader } from '@claims-a
 
 type ClaimDetailsProps = {
   today?: string
+  defaultValues?: ClaimHeader
   onValuesChange?: (values: ClaimHeader) => void
 }
 
@@ -77,7 +78,11 @@ function HeaderInput({
   )
 }
 
-export function ClaimDetails({ today = localCalendarDate(), onValuesChange }: ClaimDetailsProps) {
+export function ClaimDetails({
+  today = localCalendarDate(),
+  defaultValues,
+  onValuesChange,
+}: ClaimDetailsProps) {
   const {
     register,
     getValues,
@@ -85,7 +90,7 @@ export function ClaimDetails({ today = localCalendarDate(), onValuesChange }: Cl
   } = useForm<ClaimHeader>({
     resolver: zodResolver(claimHeaderSchema),
     mode: 'all',
-    defaultValues: blankClaimHeader(today),
+    defaultValues: defaultValues ?? blankClaimHeader(today),
   })
 
   function publish(name: HeaderFieldName, value: string) {
