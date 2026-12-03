@@ -5,6 +5,7 @@ import { ClaimStatus } from './claim/ClaimStatus.tsx'
 import { ExportExcel, type StoredExport } from './claim/ExportExcel.tsx'
 import { buildStoredDraft, deserializeDraftItem, loadDraft, saveDraft } from './claim/draft-storage.ts'
 import { localCalendarDate } from './claim/local-date.ts'
+import type { LockedExport } from './claim/package-api.ts'
 import { useProfileStore, waitForProfileHydration } from './claim/profile-store.ts'
 import { blankClaimHeader, type ClaimHeader } from '@claims-app/schema'
 
@@ -18,6 +19,7 @@ export function App({ today = localCalendarDate() }: AppProps) {
   const [header, setHeader] = useState<ClaimHeader>(() => blankClaimHeader(today))
   const [items, setItems] = useState<ClaimListItem[]>([])
   const [storedExport, setStoredExport] = useState<StoredExport | null>(null)
+  const [approval, setApproval] = useState<LockedExport | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -50,13 +52,19 @@ export function App({ today = localCalendarDate() }: AppProps) {
     }
   }, [today])
 
-  function clearExport() {
+  function clearExportAndApproval() {
     setStoredExport(null)
+    setApproval(null)
+  }
+
+  function onExported(value: StoredExport) {
+    setStoredExport(value)
+    setApproval(null)
   }
 
   function onHeaderChange(values: ClaimHeader) {
     setHeader(values)
-    clearExport()
+    clearExportAndApproval()
     setProfile({
       name: values.name,
       position: values.position,
@@ -68,7 +76,7 @@ export function App({ today = localCalendarDate() }: AppProps) {
 
   function onItemsChange(next: ClaimListItem[]) {
     setItems(next)
-    clearExport()
+    clearExportAndApproval()
     void persistDraft(header, next)
   }
 
@@ -129,8 +137,10 @@ export function App({ today = localCalendarDate() }: AppProps) {
               header={header}
               items={items}
               stored={storedExport}
-              onExported={setStoredExport}
-              onExportFailed={clearExport}
+              approval={approval}
+              onExported={onExported}
+              onExportFailed={clearExportAndApproval}
+              onApprove={setApproval}
             />
           </div>
         </div>

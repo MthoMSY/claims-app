@@ -91,10 +91,18 @@ Issue #38 adds the export and package boundary on `apps/api`. The server stores 
 
 ## Export Excel and in-app preview
 
-Issue #39 adds Export Excel and the read-only preview on the claims page. Approve and Generate Claim stay out.
+Issue #39 adds Export Excel and the read-only preview on the claims page. Approve and Generate Claim stay out of that issue; issue #40 adds them.
 
 - Export Excel is enabled only when the Claim status line is complete and `claimPackageSchema` passes, including the strict total. The client posts the claim JSON to `POST /export` (Vite proxies `/export` to the API in dev).
 - A successful export keeps the returned bytes, parses header, item rows, and totals from those bytes with the shared cell map, and offers a download of the same bytes. The in-app grid is a view of the file, not a second calculation.
 - More than 19 items returns a zip of workbooks. The preview shows every workbook as a stacked section titled with that workbook's file name. There are no tabs.
 - Any edit to profile, items, or attachments clears the stored export and the preview. A failed export leaves the form visible and shows no preview.
-- Generate Claim stays hidden. Approve is not on the page yet.
+
+## Approve and Generate Claim
+
+Issue #40 adds Approve and Generate Claim after a successful export, following `claim_add_flow.md`.
+
+- Approve is available only after a successful export. It locks the current export only: the claim snapshot and those exact workbook bytes. There is no server-side session; the client holds the locked bytes until Generate Claim or an edit.
+- Generate Claim is hidden, not merely disabled, until that export is approved. It posts the locked snapshot, locked workbook byte(s), and attachment files to `POST /package` (Vite proxies `/package`). The API zips those locked bytes; the browser does not fill the template again.
+- A single exported `.xlsx` is sent as `workbook`. A multi-workbook export zip is unpacked on the client and sent as `workbook_1`, `workbook_2`, …. The zip name and `attachments/` naming match README section 5 and the generator package.
+- Any edit to profile, items, or attachments clears the export, the preview, and the approval, and hides Generate Claim. A new export after Approve also clears the previous approval.
