@@ -20,7 +20,7 @@ The directory is `apps/web`, as in `initial-plan.md` section 4.
 
 Section 6 item 1 names Vitest. Issue #3 tested the heading and the absence of a form. Issue #22 adds the header part of that schema validation, and the form portion of item 8: the Claim details fields, the date default, and inline errors. Playwright, the download, and draft reload are not part of issue #22.
 
-Items 2 to 7 need the workbook generator. `test:e2e` is not a script yet, so `pnpm check` skips it.
+Items 2 to 7 need the workbook generator. Issue #41 adds `pnpm test:e2e` (Playwright) so `pnpm check` runs it.
 
 ## Theme shell
 
@@ -97,6 +97,10 @@ Issue #39 adds Export Excel and the read-only preview on the claims page. Approv
 - A successful export keeps the returned bytes, parses header, item rows, and totals from those bytes with the shared cell map, and offers a download of the same bytes. The in-app grid is a view of the file, not a second calculation.
 - More than 19 items returns a zip of workbooks. The preview shows every workbook as a stacked section titled with that workbook's file name. There are no tabs.
 - Any edit to profile, items, or attachments clears the stored export and the preview. A failed export leaves the form visible and shows no preview.
+
+## Playwright e2e
+
+Issue #41 adds `pnpm test:e2e` (Playwright in `apps/web/e2e`). The suite starts the real API and Vite via Playwright `webServer`, uses fixture attachments, and does not mock `generateClaimPackage`. The `@smoke` test is the zip happy path through Generate Claim. Vitest excludes `e2e/`.
 
 ## Approve and Generate Claim
 

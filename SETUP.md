@@ -65,9 +65,10 @@ Commands below that name a workspace are run from that directory, or from the re
 | lint | `pnpm lint` |
 | build | `pnpm build` |
 | test | `pnpm test` |
+| test:e2e | `pnpm test:e2e` |
 | check | `pnpm check` |
 
-`lint`, `build`, and `test` run that script in each workspace package that has it. `pnpm check` runs lint, build, test, and then `test:e2e`. `test:e2e` is not a script yet, so `pnpm check` prints `skipped: test:e2e` and continues.
+`lint`, `build`, and `test` run that script in each workspace package that has it. `pnpm test:e2e` runs the Playwright suite in `apps/web` (it starts the API and Vite via Playwright `webServer`; build the API first, or run after `pnpm build`). `pnpm check` runs lint, build, test, and then `test:e2e`.
 
 ### `apps/web`
 
@@ -77,9 +78,10 @@ Commands below that name a workspace are run from that directory, or from the re
 | build | `pnpm build` |
 | lint | `pnpm lint` |
 | test | `pnpm test` |
+| test:e2e | `pnpm test:e2e` |
 | preview | `pnpm preview` |
 
-`dev` starts the Vite dev server. `preview` serves the production build.
+`dev` starts the Vite dev server. `preview` serves the production build. `test:e2e` is the Playwright suite; install Chromium once with `pnpm exec playwright install chromium` from `apps/web`.
 
 ### `apps/api`
 

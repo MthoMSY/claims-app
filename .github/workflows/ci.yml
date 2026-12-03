@@ -34,8 +34,11 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Install Playwright Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
       - name: End-to-end tests
-        run: pnpm -r --if-present test:e2e
+        run: pnpm test:e2e
 
       - name: Audit
         run: pnpm audit --audit-level=moderate
