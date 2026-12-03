@@ -2,9 +2,15 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { App } from './App.tsx'
 
+async function renderReadyApp(today = '2026-12-02') {
+  const view = render(<App today={today} />)
+  await screen.findByRole('heading', { name: 'Claim details' })
+  return view
+}
+
 describe('App', () => {
-  it('renders the Claims heading', () => {
-    const { container } = render(<App />)
+  it('renders the Claims heading', async () => {
+    const { container } = await renderReadyApp()
     const header = screen.getByRole('banner')
 
     expect(header).toHaveTextContent('Claims')
@@ -21,7 +27,7 @@ describe('App', () => {
   })
 
   it('defaults a new item comment to the claim project', async () => {
-    render(<App />)
+    await renderReadyApp()
 
     fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'Alpha' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add item' }))

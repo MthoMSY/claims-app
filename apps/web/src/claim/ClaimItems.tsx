@@ -31,6 +31,7 @@ export type ClaimListItem = ClaimItem & { attachment: File }
 type ClaimItemsProps = {
   today?: string
   project?: string
+  initialItems?: ClaimListItem[]
   onItemsChange?: (items: ClaimListItem[]) => void
 }
 
@@ -43,9 +44,10 @@ const errorClass = 'border-[#B42318] focus-visible:border-[#B42318]'
 export function ClaimItems({
   today = localCalendarDate(),
   project = '',
+  initialItems = [],
   onItemsChange,
 }: ClaimItemsProps) {
-  const [items, setItems] = useState<ClaimListItem[]>([])
+  const [items, setItems] = useState<ClaimListItem[]>(initialItems)
   const [dialog, setDialog] = useState<ItemDialogState | null>(null)
 
   function publish(next: ClaimListItem[]) {

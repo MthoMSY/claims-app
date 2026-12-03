@@ -24,9 +24,15 @@ async function addValidItem() {
   })
 }
 
+async function renderReadyApp(today = '2026-12-02') {
+  const view = render(<App today={today} />)
+  await screen.findByRole('heading', { name: 'Claim details' })
+  return view
+}
+
 describe('ClaimStatus', () => {
-  it('shows the gaps on an empty claim', () => {
-    render(<App />)
+  it('shows the gaps on an empty claim', async () => {
+    await renderReadyApp()
     const status = screen.getByRole('region', { name: 'Claim status' })
 
     expect(status).toHaveTextContent('Name is empty.')
@@ -39,7 +45,7 @@ describe('ClaimStatus', () => {
   })
 
   it('shows a complete claim after a valid item', async () => {
-    render(<App />)
+    await renderReadyApp()
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada Lovelace' } })
     fireEvent.change(screen.getByLabelText('Position'), { target: { value: 'Engineer' } })
@@ -54,8 +60,8 @@ describe('ClaimStatus', () => {
     expectNoClaimActions()
   })
 
-  it('does not offer export', () => {
-    render(<App />)
+  it('does not offer export', async () => {
+    await renderReadyApp()
 
     expectNoClaimActions()
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
