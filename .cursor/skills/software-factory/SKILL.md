@@ -54,16 +54,15 @@ Smoke is `pnpm test:e2e --grep @smoke` on the tag. No `@smoke` test yet: comment
 
 ## Cost
 
-Do not estimate tokens. Before the Cost comment, from the repo root, run:
+A factory chat is not a local SDK agent. `pnpm factory:usage` only lists agents started by `pnpm factory:local`, so it returns no counts for this chat. Do not run it. Do not run `pnpm factory:local` from inside a factory chat. That starts a second agent.
 
-```bash
-pnpm factory:usage -- --task <issue>
-```
+The usage record is [factory-tokenomics.md](../../../factory-tokenomics.md) at the repo root. One row per issue. Before the pull request opens, append the row for this issue, or update the existing row. Commit that file on the issue branch.
 
-When `usage/fx.json` exists, add `--fx usage/fx.json`. `CURSOR_API_KEY` is read from the environment. Do not print the key. Do not write it into the issue, the branch, or the log.
+Columns, in order: Issue, Tokens burned, T-shirt, Date, Notes.
 
-The command prints one JSON object. `ok: true` means a local SDK agent for this directory returned counts. The Cost comment shows input, output, cache read, cache write, charged cents, and ZAR when `line` is present. The source is that `agentId`. `ok: false` means the comment quotes `detail` and writes no numbers.
+- **Tokens burned** is a self-reported estimate of this issue's factory work, written as `~Nk` or `~Nm`. Notes include `estimate (self-report)`. Do not call the Cursor Admin API. Do not write USD or ZAR. Do not invent a Johannesburg rate.
+- **T-shirt** is `XS`, `S`, `M`, `L`, or `XL`, chosen by Gemini 4 Carbon (`gemini-4-carbon-medium`) from complexity, uncertainty, and effort. Do not derive the size from the token estimate. If that model is unavailable, write `TBD` and add `sizing pending` to Notes. Do not substitute another model.
+- **Date** is the Africa/Johannesburg calendar date the row was written.
+- **Notes** name the pull request when one exists, plus `estimate (self-report)`.
 
-Do not run `pnpm factory:local` from inside a factory chat. That starts a second agent. `pnpm factory:local` is how a run is started when the parent process must capture `result.usage` itself.
-
-A missing Johannesburg rate leaves `line` empty. The step then stops before a pull request, merge, or tag. The factory does not invent the rate. The log stays on the orphan branch `usage` and is never merged.
+The Cost comment quotes that row: issue, tokens burned, t-shirt, date, and notes. It does not say that no numbers were recorded.

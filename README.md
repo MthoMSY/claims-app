@@ -162,9 +162,25 @@ Every factory task must name the tests that prove it is done. The engineer revie
 
 The claims app itself uses no GenAI at runtime. The tracked total is factory, release, and smoke runs, as in [sdlc.md](sdlc.md). Untagged human chat is out of that total, so the figure is a lower bound on lifetime cost.
 
+### Data: factory-tokenomics.md
+
+A Cursor chat is not a local SDK agent. `pnpm factory:usage` does not see it, and the factory does not run that command from a chat. The factory writes one row per issue in `factory-tokenomics.md` at the repo root, on the issue branch, before the pull request opens.
+
+| Column | Contents |
+| --- | --- |
+| Issue | GitHub issue number |
+| Tokens burned | Self-reported estimate, written as `~Nk` or `~Nm`, marked `estimate (self-report)` in Notes |
+| T-shirt | `XS`, `S`, `M`, `L`, or `XL` from `gemini-4-carbon-medium`, or `TBD` with `sizing pending` when that model is unavailable |
+| Date | Africa/Johannesburg calendar date |
+| Notes | `estimate (self-report)`, the pull request when one exists, and `sizing pending` when the t-shirt is `TBD` |
+
+The file does not store USD or ZAR. The size is not derived from the token estimate.
+
 ### Data: an append-only usage log
 
-Every model call or agent run made by the factory appends one line to `usage/usage-log.jsonl`:
+`pnpm factory:local` can record the jsonl line below when the parent process holds `result.usage`. A chat-started factory run does not have that object. It still writes the markdown row. Jsonl counts are not estimated.
+
+A `pnpm factory:local` run that holds `result.usage` appends one line to `usage/usage-log.jsonl`:
 
 ```json
 {
@@ -223,6 +239,6 @@ A script, `pnpm usage:report`, reads the log and writes:
 
 **Usage tracking**
 
-Decided in [sdlc.md](sdlc.md): counts come from the runner's usage object, the total is factory, release, and smoke runs, and the log lives on the orphan branch `usage`.
+Decided in [sdlc.md](sdlc.md): a Cursor chat writes one self-reported row in `factory-tokenomics.md`. A `pnpm factory:local` run can also append `usage/usage-log.jsonl` on the orphan branch `usage` when the parent holds `result.usage`. The total is factory, release, and smoke runs.
 
 - **Who receives the monthly report?** Committed on the `usage` branch, or also sent somewhere?
