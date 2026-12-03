@@ -157,15 +157,28 @@ Until those tests or screens exist, the smoke comment lists each skipped check. 
 
 ## Cost of an issue
 
-The app uses no model at runtime. Tokens are the factory, release, and smoke runs for that issue. Counts are never estimated. Untagged human chat is out of this total, so the figure is a lower bound.
+The app uses no model at runtime. Tokens are the factory, release, and smoke runs for that issue. Untagged human chat is out of this total.
 
-Counts come from the first source that returns them for that run:
+A factory chat is not a local SDK agent. `pnpm factory:usage` lists agents started by `pnpm factory:local` and returns no counts for that chat. The factory does not run that command from a chat, and it does not run `pnpm factory:local` from inside the chat, because that starts a second agent. The record for a chat-started run is [factory-tokenomics.md](factory-tokenomics.md) at the repo root. One row per issue. The Implement step writes the row and commits it on the issue branch before the pull request opens. A missing SDK agent does not block the pull request and does not replace the row with an empty Cost comment.
+
+The columns are Issue, Tokens burned, T-shirt, Date, and Notes.
+
+- Tokens burned is a self-reported estimate, written as `~Nk` or `~Nm`. Notes include `estimate (self-report)`. The row does not store USD or ZAR. The factory does not invent a Johannesburg rate for it.
+- T-shirt is `XS`, `S`, `M`, `L`, or `XL`, chosen by Gemini 4 Carbon (`gemini-4-carbon-medium`) from complexity, uncertainty, and effort. The size is not derived from the token estimate. If that model is unavailable, the cell is `TBD` and Notes include `sizing pending`. The factory does not substitute another model.
+- Date is the Africa/Johannesburg calendar date.
+- Notes name the pull request when one exists.
+
+The Cost comment quotes that row. It does not report that no numbers were recorded.
+
+A run started by `pnpm factory:local` still has a usage object on `result.usage`. The parent process can record the fields below. Those counts are not estimated. A chat-started factory run does not have that object, and it still writes the markdown row.
+
+Counts for a `pnpm factory:local` run come from the first source that returns them:
 
 1. The Cursor SDK usage object on `run.usage` or `result.usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`. A machine-local factory run is started with `pnpm factory:local`. That parent process reads `result.usage` after the run. When `totalTokens` equals input plus output, input already includes cache and the recorded input count subtracts the cache fields. When `totalTokens` equals the sum of the four fields, they are stored as reported. `agent.getUsage()` supplies charged cents as USD when the account allows it. The agent inside the chat does not receive this object.
 2. Cloud Agents API `GET /v1/agents/{id}/usage`. Those four fields are already separate.
 3. Team Admin API `POST /teams/filtered-usage-events`.
 
-Before the Cost comment the factory runs `pnpm factory:usage -- --task <issue>` from the repo. That command reads the latest local SDK agent for this directory. When `usage/fx.json` exists, the command is given `--fx usage/fx.json`. `CURSOR_API_KEY` comes from the environment. The key is not written into the issue, the branch, or the log. The Cost comment uses the JSON the command prints. When it reports no local agent, no numbers are written. The factory does not run `pnpm factory:local` from inside a chat, because that starts a second agent.
+`CURSOR_API_KEY` is read from the environment when a `pnpm factory:local` parent asks the SDK for billed cents. The key is not written into the issue, the branch, or the log. The factory does not run `pnpm factory:local` or `pnpm factory:usage` from inside a chat.
 
 `task_id` is the GitHub issue number as a decimal string, such as `"12"`. That is the id in [README.md](README.md) section 8.
 
@@ -175,6 +188,6 @@ The log, the price table, the FX table, and the generated reports live on the or
 
 A human commits the new month's rate on `usage` before any factory step in that month. That commit is not a factory issue and not a push to `develop` or `main`.
 
-A step is not finished until its usage line is on `usage`. If the write fails, the step stops and comments. It does not open a pull request, merge, or tag.
+A chat-started step is finished for cost when its row in `factory-tokenomics.md` is committed on the issue branch. The factory does not stop the pull request because no local SDK agent was found. A `pnpm factory:local` run that holds `result.usage` still appends `usage/usage-log.jsonl` on the orphan branch when the parent can write it. A missing Johannesburg rate fails that jsonl write. The factory does not invent the rate, and that failure does not erase the markdown row.
 
-At the end of each step the factory leaves a `Factory` / `Cost` comment on the issue. When a usage line was written, the comment shows tokens for that step (input, output, cache read, cache write) and the issue total in tokens, USD, and ZAR. When no line was written, the comment names the sources that returned nothing and the missing price or rate. Release and smoke attribute their lines to the issue that woke them. A refused release writes no tag and still writes its usage line when a source returned counts. `pnpm usage:report` reads `usage` and writes the monthly report and the lifetime file onto that same branch. Golden report, integrity, and idempotency tests wait until that script exists.
+At the end of each step the factory leaves a `Factory` / `Cost` comment on the issue. The comment quotes the issue's row in `factory-tokenomics.md`: tokens burned, t-shirt, date, and notes. Release and smoke update that same row when they run, and they do not add a second row. `pnpm usage:report` reads the `usage` branch and writes the monthly report and the lifetime file onto that same branch when a jsonl log exists. Golden report, integrity, and idempotency tests wait until that script exists.
