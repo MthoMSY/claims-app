@@ -1,0 +1,29 @@
+{
+  "name": "Mtho",
+  "position": "Software Engineer",
+  "project": "Equal Experts Conference",
+  "date": "2026-11-08",
+  "reference": "",
+  "lineManager": "Steve Riley",
+  "items": [
+    {
+      "id": "item-1",
+      "date": "2026-11-08",
+      "description": "EE conference airport to home",
+      "costCents": 19440,
+      "vatCents": 0,
+      "totalCents": 19440,
+      "fileId": "receipt",
+      "attachmentName": "01_receipt.pdf",
+      "ref": "",
+      "chargeable": "",
+      "project": "",
+      "costingMonth": "",
+      "comments": "Equal Experts Conference"
+    }
+  ],
+  "files": {
+    "receipt": "01_receipt.pdf",
+    "slip": "02_slip.png"
+  }
+}
