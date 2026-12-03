@@ -3,7 +3,7 @@ import { useForm, type UseFormRegister } from 'react-hook-form'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 import { localCalendarDate } from './local-date.ts'
-import { blankClaimHeader, claimHeaderSchema, type ClaimHeader } from './schema.ts'
+import { blankClaimHeader, claimHeaderSchema, type ClaimHeader } from '@claims-app/schema'
 
 type ClaimDetailsProps = {
   today?: string

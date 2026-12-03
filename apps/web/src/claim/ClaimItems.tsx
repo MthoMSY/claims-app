@@ -24,7 +24,7 @@ import {
   previewTotal,
   type ClaimItem,
   type ClaimItemFormValues,
-} from './schema.ts'
+} from '@claims-app/schema'
 
 export type ClaimListItem = ClaimItem & { attachment: File }
 
