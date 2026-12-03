@@ -1,6 +1,10 @@
+import { useState } from 'react'
 import { ClaimDetails } from './claim/ClaimDetails.tsx'
+import { ClaimItems } from './claim/ClaimItems.tsx'
 
 export function App() {
+  const [project, setProject] = useState('')
+
   return (
     <div className="flex min-h-screen flex-col bg-page font-sans text-base font-light text-body">
       <header className="bg-charcoal">
@@ -15,10 +19,12 @@ export function App() {
       </div>
       <main className="flex flex-1 flex-col">
         <div className="mx-auto w-full max-w-[52rem] flex-1 px-6 py-12">
-          <ClaimDetails />
+          <ClaimDetails onProjectChange={setProject} />
         </div>
         <div className="bg-items">
-          <div className="mx-auto w-full max-w-[52rem] px-6 py-12" />
+          <div className="mx-auto w-full max-w-[52rem] px-6 py-12">
+            <ClaimItems project={project} />
+          </div>
         </div>
       </main>
     </div>
