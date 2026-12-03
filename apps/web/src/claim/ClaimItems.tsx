@@ -9,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
@@ -27,11 +26,15 @@ import {
   type ClaimItemFormValues,
 } from './schema.ts'
 
+export type ClaimListItem = ClaimItem & { attachment: File }
+
 type ClaimItemsProps = {
   today?: string
   project?: string
-  onItemsChange?: (items: ClaimItem[]) => void
+  onItemsChange?: (items: ClaimListItem[]) => void
 }
+
+type ItemDialogState = { mode: 'add' } | { mode: 'edit'; id: string }
 
 const controlClass =
   'flex h-10 w-full rounded-[2px] border border-heading/30 bg-page px-3 text-base font-light text-body outline-none focus-visible:border-title'
@@ -42,15 +45,45 @@ export function ClaimItems({
   project = '',
   onItemsChange,
 }: ClaimItemsProps) {
-  const [items, setItems] = useState<ClaimItem[]>([])
-  const [open, setOpen] = useState(false)
+  const [items, setItems] = useState<ClaimListItem[]>([])
+  const [dialog, setDialog] = useState<ItemDialogState | null>(null)
 
-  function save(item: ClaimItem) {
-    const next = [...items, item]
+  function publish(next: ClaimListItem[]) {
     setItems(next)
     onItemsChange?.(next)
-    setOpen(false)
   }
+
+  function save(item: ClaimItem, attachment: File) {
+    const stored = { ...item, attachment }
+    const next =
+      dialog?.mode === 'edit'
+        ? items.map((existing) => (existing.id === dialog.id ? { ...stored, id: dialog.id } : existing))
+        : [...items, stored]
+    publish(next)
+    setDialog(null)
+  }
+
+  function duplicate(id: string) {
+    const source = items.find((item) => item.id === id)
+    if (source === undefined) {
+      return
+    }
+
+    publish([
+      ...items,
+      {
+        ...source,
+        id: crypto.randomUUID(),
+        attachment: copyAttachment(source.attachment),
+      },
+    ])
+  }
+
+  function remove(id: string) {
+    publish(items.filter((item) => item.id !== id))
+  }
+
+  const editing = dialog?.mode === 'edit' ? items.find((item) => item.id === dialog.id) : undefined
 
   return (
     <section aria-labelledby="claim-items-heading" className="flex max-w-xl flex-col gap-6">
@@ -62,23 +95,60 @@ export function ClaimItems({
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {items.map((item) => (
-            <li key={item.id} className="grid grid-cols-1 gap-1 bg-page px-4 py-3 sm:grid-cols-4">
-              <span>{item.date}</span>
-              <span>{item.description}</span>
-              <span>{formatCents(item.totalCents)}</span>
-              <span>{item.attachmentName}</span>
+            <li key={item.id} className="flex flex-col gap-3 bg-page px-4 py-3">
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-4">
+                <span>{item.date}</span>
+                <span>{item.description}</span>
+                <span>{formatCents(item.totalCents)}</span>
+                <span>{item.attachmentName}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDialog({ mode: 'edit', id: item.id })}
+                >
+                  Edit
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => duplicate(item.id)}>
+                  Duplicate
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => remove(item.id)}>
+                  Remove
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button type="button" className="self-start">
-            Add item
-          </Button>
-        </DialogTrigger>
+      <Button type="button" className="self-start" onClick={() => setDialog({ mode: 'add' })}>
+        Add item
+      </Button>
+      <Dialog
+        open={dialog !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDialog(null)
+          }
+        }}
+      >
         <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto">
-          {open ? <ItemDialog today={today} project={project} onCancel={() => setOpen(false)} onSave={save} /> : null}
+          {dialog !== null && (dialog.mode === 'add' || editing !== undefined) ? (
+            <ItemDialog
+              key={dialog.mode === 'edit' ? dialog.id : 'add'}
+              mode={dialog.mode}
+              today={today}
+              project={project}
+              initial={
+                editing === undefined
+                  ? undefined
+                  : { id: editing.id, values: formValuesFromItem(editing), attachment: editing.attachment }
+              }
+              onCancel={() => setDialog(null)}
+              onSave={save}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </section>
@@ -86,16 +156,25 @@ export function ClaimItems({
 }
 
 function ItemDialog({
+  mode,
   today,
   project,
+  initial,
   onCancel,
   onSave,
 }: {
+  mode: 'add' | 'edit'
   today: string
   project: string
+  initial?: {
+    id: string
+    values: ClaimItemFormValues
+    attachment: File
+  }
   onCancel: () => void
-  onSave: (item: ClaimItem) => void
+  onSave: (item: ClaimItem, attachment: File) => void
 }) {
+  const [attachment, setAttachment] = useState<File | null>(initial?.attachment ?? null)
   const {
     register,
     control,
@@ -105,7 +184,7 @@ function ItemDialog({
     formState: { errors },
   } = useForm<ClaimItemFormValues>({
     resolver: zodResolver(claimItemFormSchema),
-    defaultValues: {
+    defaultValues: initial?.values ?? {
       date: today,
       description: '',
       cost: '',
@@ -122,23 +201,27 @@ function ItemDialog({
   })
   const cost = useWatch({ control, name: 'cost' })
   const vat = useWatch({ control, name: 'vat' })
+  const attachmentName = useWatch({ control, name: 'attachmentName' })
   const total = previewTotal(cost, vat)
 
   function onValid(values: ClaimItemFormValues) {
     const costCents = parseMoneyToCents(values.cost)
     const vatCents = parseMoneyToCents(values.vat)
-    if (costCents === undefined || vatCents === undefined) {
+    if (costCents === undefined || vatCents === undefined || attachment === null) {
+      if (attachment === null) {
+        setError('attachmentName', { message: 'Attachment is required' })
+      }
       return
     }
 
     const parsed = claimItemSchema.safeParse({
-      id: crypto.randomUUID(),
+      id: initial?.id ?? crypto.randomUUID(),
       date: values.date,
       description: values.description,
       cost: values.cost,
       vat: values.vat,
       total: formatCents(costCents + vatCents),
-      attachmentName: values.attachmentName.trim(),
+      attachmentName: attachment.name.trim(),
       ref: values.ref,
       chargeable: values.chargeable,
       project: values.project,
@@ -151,7 +234,7 @@ function ItemDialog({
       return
     }
 
-    onSave(parsed.data)
+    onSave(parsed.data, attachment)
   }
 
   return (
@@ -174,7 +257,7 @@ function ItemDialog({
       }}
     >
       <DialogHeader className="pr-12">
-        <DialogTitle>Add item</DialogTitle>
+        <DialogTitle>{mode === 'edit' ? 'Edit item' : 'Add item'}</DialogTitle>
         <DialogDescription>Date, description, cost, VAT, and one attachment are required.</DialogDescription>
       </DialogHeader>
       <ItemInput
@@ -228,10 +311,15 @@ function ItemDialog({
           className={cn('h-auto py-2', errors.attachmentName ? errorClass : undefined)}
           onChange={(event) => {
             const file = event.target.files?.[0]
-            setValue('attachmentName', file?.name ?? '')
-            setValue('attachmentBytes', file?.size ?? 0)
+            if (file === undefined) {
+              return
+            }
+            setAttachment(file)
+            setValue('attachmentName', file.name)
+            setValue('attachmentBytes', file.size)
           }}
         />
+        {attachmentName.trim() !== '' ? <p className="m-0 text-sm text-body">{attachmentName.trim()}</p> : null}
         {errors.attachmentName ? (
           <p id="item-attachment-error" role="alert" className="m-0 text-sm font-normal text-[#B42318]">
             {errors.attachmentName.message}
@@ -291,6 +379,27 @@ function ItemDialog({
       </DialogFooter>
     </form>
   )
+}
+
+function formValuesFromItem(item: ClaimListItem): ClaimItemFormValues {
+  return {
+    date: item.date,
+    description: item.description,
+    cost: formatCents(item.costCents),
+    vat: formatCents(item.vatCents),
+    ref: item.ref,
+    category: item.category?.name ?? '',
+    chargeable: item.chargeable,
+    project: item.project,
+    costingMonth: item.costingMonth,
+    comments: item.comments,
+    attachmentName: item.attachment.name,
+    attachmentBytes: item.attachment.size,
+  }
+}
+
+function copyAttachment(file: File): File {
+  return new File([file], file.name, { type: file.type, lastModified: file.lastModified })
 }
 
 function ItemInput({

@@ -49,4 +49,13 @@ Issue #23 adds the items section on the pale gray band and the Add item dialog. 
 - Cost, VAT, and total are stored as integer cents. The form derives the total before the schema checks `Total = Cost + VAT`.
 - The browser accepts one non-empty `pdf`, `jpg`, `jpeg`, or `png` by extension. It does not read the file bytes and does not set a size limit.
 - Ref starts empty. Category is optional; a chosen category stores the item total. Chargeable is empty, Y, or N. Costing month is free text. Comments default to the current claim project when the dialog opens.
-- Each saved item has a client-generated id that is not shown. The list is not capped at 19. There is no edit, duplicate, remove, or export control.
+- Each saved item has a client-generated id that is not shown. The list is not capped at 19. There is no export control.
+
+## Item actions
+
+Issue #24 adds Edit, Duplicate, and Remove on each saved item. The attachment file stays in memory with the row. Its bytes are not read or rewritten.
+
+- Edit opens the same dialog, titled Edit item, filled from that row, including the attachment file name. Saving a valid edit replaces the row and keeps its id. Cancel leaves the row as it was. A replacement file uses the same rule as add: `pdf`, `jpg`, `jpeg`, or `png`, and the file must be non-empty.
+- Duplicate appends a new row with the same field values, a new id, and a copy of the attachment file. It does not ask for a new file.
+- Remove deletes that row immediately. There is no confirm dialog. Removing the last row shows "No items yet." again.
+- This issue does not add a claim status line or an export control.
