@@ -11,12 +11,16 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@claims-app/generator": "workspace:*",
+    "@claims-app/schema": "workspace:*",
     "@hono/node-server": "^2.1.11",
+    "fflate": "^0.8.2",
     "hono": "^4.13.23"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "jszip": "^3.10.1",
     "oxlint": "^1.96.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
